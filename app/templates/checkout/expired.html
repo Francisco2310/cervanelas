@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Pix expirado — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-5 py-4">
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-6 text-center space-y-4">
+        <div class="w-14 h-14 rounded-full bg-status-danger-bg border border-status-danger-border text-status-danger mx-auto flex items-center justify-center">
+          {{ ui.icon("timer_off", "text-3xl") }}
+        </div>
+        <div class="space-y-1.5">
+          <h1 class="font-display text-2xl text-fg">Pix expirado</h1>
+          <p class="text-body-md text-fg-muted max-w-sm mx-auto">
+            O tempo limite de <strong class="text-fg">{{ event_config.pix_expiration_minutes }} minutos</strong> para pagamento do pedido
+            <span class="font-mono text-fg">#{{ order.id }}</span> acabou.
+          </p>
+        </div>
+
+        <div class="rounded-md bg-surface-low border border-line p-4 text-left space-y-1.5 text-body-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-fg-muted">Quantidade anterior</span>
+            <span class="font-mono text-fg tabular-nums">{{ order.quantity }} {{ "ingresso" if order.quantity == 1 else "ingressos" }}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-fg-muted">Valor</span>
+            <span class="font-mono text-fg tabular-nums">{{ order.total_amount | brl }}</span>
+          </div>
+        </div>
+
+        {% if sales_open %}
+          <form method="post" action="/pedidos/{{ order.id }}/novo-pix" class="space-y-2">
+            {{ ui.csrf_input(csrf_token) }}
+            {{ ui.button("Gerar novo Pix", variant="primary", size="lg", type="submit", icon_name="refresh", full_width=True) }}
+          </form>
+        {% else %}
+          {{ ui.alert("As vendas online para este evento foram encerradas.", tone="warn") }}
+        {% endif %}
+
+        {{ ui.button("Voltar para o início", variant="secondary", href="/", full_width=True) }}
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="tickets") }}
+{% endblock %}

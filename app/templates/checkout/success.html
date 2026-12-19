@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Pagamento confirmado — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-5 py-4">
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe() }}
+      <div class="p-6 text-center space-y-4">
+        <div class="flex flex-col items-center gap-2">
+          {{ ui.crest(settings=settings, size="md", variant="mark") }}
+          <div class="w-14 h-14 rounded-full bg-status-ok-bg border border-status-ok-border text-status-ok flex items-center justify-center">
+            {{ ui.icon("check_circle", "text-3xl") }}
+          </div>
+          <h1 class="font-display text-2xl text-status-ok">Pagamento confirmado</h1>
+          <p class="text-body-md text-fg-muted max-w-sm">
+            Seu pedido <span class="font-mono text-fg">#{{ order.id }}</span> foi confirmado via Pix.
+            Seus ingressos já estão disponíveis na sua conta.
+          </p>
+        </div>
+
+        <div class="rounded-md bg-surface-low border border-line p-4 text-left space-y-2 text-body-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-fg-muted">Evento</span>
+            <span class="font-bold text-fg">{{ event_config.event_name }}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-fg-muted">Quantidade</span>
+            <span class="font-mono text-fg tabular-nums">{{ order.quantity }} {{ "ingresso" if order.quantity == 1 else "ingressos" }}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-fg-muted">Total pago</span>
+            <span class="font-mono font-semibold text-status-ok tabular-nums">{{ order.total_amount | brl }}</span>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          {{ ui.button("Ver meus ingressos", variant="primary", size="lg", icon_name="confirmation_number", href="/meus-ingressos", full_width=True) }}
+          {{ ui.button("Voltar para o início", variant="secondary", href="/", full_width=True) }}
+        </div>
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="tickets") }}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Vendas encerradas — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  {% set home_content = content.get("home", {}) %}
+  <div class="space-y-5 py-4">
+    {% call ui.card(variant="subtle", class="p-6 text-center space-y-4") %}
+      <div class="w-14 h-14 rounded-full bg-status-neutral-bg text-status-neutral mx-auto flex items-center justify-center">
+        {{ ui.icon("event_busy", "text-3xl") }}
+      </div>
+      <div class="space-y-1.5">
+        <h1 class="font-display text-2xl text-fg">
+          {{ home_content.get("sales_closed_title", "Vendas encerradas") }}
+        </h1>
+        <p class="text-body-md text-fg-muted max-w-sm mx-auto">
+          {{ home_content.get("sales_closed_description", "O prazo online para compra de ingressos deste evento foi encerrado.") }}
+        </p>
+        <p class="font-mono text-mono-sm text-fg-muted pt-1">
+          Fim das vendas: {{ event_config.sales_end }}
+        </p>
+      </div>
+      <div class="flex flex-col gap-2 pt-2">
+        {{ ui.button("Ver meus ingressos", variant="primary", href="/meus-ingressos", full_width=True) }}
+        {{ ui.button("Voltar para o início", variant="secondary", href="/", full_width=True) }}
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Pagamento Pix — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-5" data-pix-page data-status-url="/pagamento/{{ order.id }}/status" data-remaining="{{ remaining_seconds }}">
+    <div class="space-y-1 text-center">
+      <div class="inline-flex items-center gap-2">
+        {{ ui.badge("Aguardando pagamento", "warn") }}
+      </div>
+      <h1 class="font-display text-display-lg-mobile text-fg">Pagamento via Pix</h1>
+      <p class="text-body-sm text-fg-muted">
+        Escaneie o QR code ou copie o código Pix no aplicativo do seu banco.
+      </p>
+    </div>
+
+    {# Resumo do pedido e contador #}
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-title-md text-fg">
+              {{ order.quantity }} × Ingresso
+            </p>
+            <p class="text-body-sm text-fg-muted truncate">
+              {{ event_config.event_name }} • {{ event_config.event_date }}
+            </p>
+          </div>
+          <span class="font-mono text-xl font-semibold text-accent-fg tabular-nums shrink-0">
+            {{ order.total_amount | brl }}
+          </span>
+        </div>
+
+        <div class="rounded-md bg-status-warn-bg border border-status-warn-border px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-2 text-body-sm font-bold text-status-warn">
+            {{ ui.icon("hourglass_top", "text-lg") }}
+            <span>Expira em</span>
+          </span>
+          <span data-countdown class="font-mono text-lg font-semibold text-status-warn tabular-nums">
+            {{ "%02d:%02d" | format(remaining_seconds // 60, remaining_seconds % 60) }}
+          </span>
+        </div>
+
+        {% if payment and payment.pix_qr_code %}
+          <div class="bg-white rounded-md p-3 border border-line flex items-center justify-center mx-auto w-fit">
+            <img
+              src="{{ payment.pix_qr_code }}"
+              alt="QR code Pix do pedido #{{ order.id }}"
+              class="w-52 h-52 object-contain"
+            />
+          </div>
+        {% endif %}
+
+        {% if payment and payment.pix_copy_paste %}
+          <div class="space-y-2">
+            <label for="pix-copy-input" class="block text-label-sm text-fg-muted uppercase tracking-wider">
+              Pix Copia e Cola
+            </label>
+            <textarea
+              id="pix-copy-input"
+              readonly
+              rows="2"
+              class="w-full rounded border border-line-strong bg-surface-low px-3 py-2 font-mono text-[12px] text-fg break-all resize-none focus:outline-none focus:ring-2 focus:ring-accent"
+            >{{ payment.pix_copy_paste }}</textarea>
+            <button
+              type="button"
+              data-copy-pix
+              class="w-full inline-flex items-center justify-center gap-2 font-body font-bold transition-colors bg-accent text-on-accent hover:bg-accent-hover border border-accent px-5 py-3 text-base rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-bg"
+            >
+              {{ ui.icon("content_copy", "text-[1.15em]") }}
+              <span data-copy-label>Copiar código Pix</span>
+            </button>
+          </div>
+        {% endif %}
+
+        <p class="text-body-sm text-fg-muted text-center flex items-center justify-center gap-1.5">
+          {{ ui.icon("progress_activity", "text-base animate-spin text-accent-fg") }}
+          <span>Verificando confirmação automaticamente...</span>
+        </p>
+
+        <div class="pt-2 border-t border-line flex items-center justify-between text-body-sm">
+          <a href="/meus-ingressos" class="text-fg-muted hover:text-accent-fg hover:underline">
+            Ver em Meus ingressos
+          </a>
+          <span class="font-mono text-mono-sm text-fg-muted">Pedido #{{ order.id }}</span>
+        </div>
+      </div>
+    {% endcall %}
+
+    {# Simulador Pix — visível somente em APP_ENV=dev #}
+    {% if settings.is_dev and payment %}
+      {% call ui.card(variant="subtle", class="p-4 space-y-3 border-dashed border-accent") %}
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-label-sm uppercase tracking-wider text-accent-fg font-bold">
+            Simulador Pix (somente APP_ENV=dev)
+          </p>
+          {{ ui.badge("DEV", "accent") }}
+        </div>
+        <p class="text-body-sm text-fg-muted">
+          Use os botões abaixo para disparar o webhook assinado simulado e testar os fluxos de pagamento.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <form method="post" action="/_dev/pagamentos/{{ payment.id }}/simular">
+            {{ ui.csrf_input(csrf_token) }}
+            <input type="hidden" name="action" value="approve" />
+            {{ ui.button("Simular pagamento aprovado", variant="primary", size="sm", type="submit", icon_name="check_circle", full_width=True) }}
+          </form>
+          <form method="post" action="/_dev/pagamentos/{{ payment.id }}/simular">
+            {{ ui.csrf_input(csrf_token) }}
+            <input type="hidden" name="action" value="expire" />
+            {{ ui.button("Simular Pix expirado", variant="danger", size="sm", type="submit", icon_name="timer_off", full_width=True) }}
+          </form>
+        </div>
+      {% endcall %}
+    {% endif %}
+
+    <p class="text-[12px] text-fg-muted text-center">
+      Dúvidas sobre cancelamento e prazos? Consulte os
+      <a href="/termos" class="underline hover:text-accent-fg">Termos de Uso</a>,
+      a <a href="/privacidade" class="underline hover:text-accent-fg">Privacidade</a>
+      e a <a href="/reembolso" class="underline hover:text-accent-fg">Política de Reembolso</a>.
+    </p>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var root = document.querySelector("[data-pix-page]");
+      if (!root) return;
+
+      var statusUrl = root.getAttribute("data-status-url");
+      var remaining = parseInt(root.getAttribute("data-remaining") || "0", 10);
+      var countdownEl = root.querySelector("[data-countdown]");
+      var copyBtn = root.querySelector("[data-copy-pix]");
+      var copyLabel = root.querySelector("[data-copy-label]");
+      var copyInput = root.querySelector("#pix-copy-input");
+
+      function formatTime(secs) {
+        var s = Math.max(0, secs);
+        var mm = String(Math.floor(s / 60)).padStart(2, "0");
+        var ss = String(s % 60).padStart(2, "0");
+        return mm + ":" + ss;
+      }
+
+      if (countdownEl) {
+        countdownEl.textContent = formatTime(remaining);
+        setInterval(function () {
+          remaining = Math.max(0, remaining - 1);
+          countdownEl.textContent = formatTime(remaining);
+        }, 1000);
+      }
+
+      if (copyBtn && copyInput) {
+        copyBtn.addEventListener("click", function () {
+          var text = copyInput.value;
+          function done() {
+            if (copyLabel) copyLabel.textContent = "Código copiado!";
+            setTimeout(function () {
+              if (copyLabel) copyLabel.textContent = "Copiar código Pix";
+            }, 2500);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {
+              copyInput.select();
+              try { document.execCommand("copy"); } catch (e) {}
+              done();
+            });
+          } else {
+            copyInput.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            done();
+          }
+        });
+      }
+
+      if (statusUrl) {
+        var polling = false;
+        setInterval(function () {
+          if (polling) return;
+          polling = true;
+          fetch(statusUrl, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+            .then(function (res) {
+              if (!res.ok) return null;
+              return res.json();
+            })
+            .then(function (data) {
+              if (!data) return;
+              if (typeof data.remaining_seconds === "number") {
+                remaining = data.remaining_seconds;
+                if (countdownEl) countdownEl.textContent = formatTime(remaining);
+              }
+              if (data.redirect_url) {
+                window.location.href = data.redirect_url;
+              }
+            })
+            .catch(function () {})
+            .finally(function () { polling = false; });
+        }, 3000);
+      }
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Confirmar pedido — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-5">
+    <div class="space-y-1">
+      <a href="/#lotes" class="inline-flex items-center gap-1 text-body-sm text-fg-muted hover:text-accent-fg transition-colors">
+        {{ ui.icon("arrow_back", "text-base") }}
+        <span>Voltar para {{ event_config.event_name }}</span>
+      </a>
+      <h1 class="font-display text-display-lg-mobile text-fg">Confirmar pedido</h1>
+      <p class="text-body-sm text-fg-muted">
+        Revise a quantidade antes de gerar o código Pix.
+      </p>
+    </div>
+
+    {% if form_error %}
+      {{ ui.alert(form_error, tone="danger") }}
+    {% endif %}
+
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-0.5 min-w-0">
+            <h2 class="font-display text-xl text-fg truncate">{{ event_config.event_name }}</h2>
+            <p class="font-mono text-mono-sm text-fg-muted">
+              {{ event_config.event_date }} • {{ event_config.start_time }}
+            </p>
+            <p class="text-body-sm text-fg-muted truncate">{{ event_config.venue }}</p>
+          </div>
+          {{ ui.badge("Taxa zero no Pix", "ok") }}
+        </div>
+
+        <form
+          method="post"
+          action="/comprar"
+          class="space-y-4 pt-2 border-t border-line"
+          data-qty-form
+          data-unit-price="{{ '%.2f' | format(unit_price) }}"
+        >
+          {{ ui.csrf_input(csrf_token) }}
+
+          <div class="flex items-center justify-between gap-3 rounded-md border border-line bg-surface-low px-3 py-2.5">
+            <label for="checkout-qty-input" class="text-label-lg text-fg">Quantidade</label>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-qty-dec
+                aria-label="Diminuir quantidade"
+                class="w-9 h-9 rounded border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent-fg flex items-center justify-center transition-colors"
+              >
+                {{ ui.icon("remove", "text-lg") }}
+              </button>
+              <input
+                id="checkout-qty-input"
+                name="quantidade"
+                type="number"
+                min="1"
+                step="1"
+                value="{{ quantity }}"
+                inputmode="numeric"
+                class="w-14 h-9 rounded border border-line-strong bg-surface text-center font-mono text-mono-md text-fg tabular-nums focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+              <button
+                type="button"
+                data-qty-inc
+                aria-label="Aumentar quantidade"
+                class="w-9 h-9 rounded border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent-fg flex items-center justify-center transition-colors"
+              >
+                {{ ui.icon("add", "text-lg") }}
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-body-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-fg-muted">Valor unitário</span>
+              <span class="font-mono text-mono-sm text-fg tabular-nums">{{ unit_price | brl }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-fg-muted">Taxa de conveniência</span>
+              <span class="font-mono text-mono-sm text-status-ok">Grátis</span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-line">
+              <span class="text-title-md text-fg">Total a pagar</span>
+              <span data-qty-subtotal class="font-mono text-xl font-semibold text-accent-fg tabular-nums">
+                {{ total_amount | brl }}
+              </span>
+            </div>
+          </div>
+
+          <p class="text-body-sm text-fg-muted">
+            O código Pix expira em <strong class="text-fg">{{ event_config.pix_expiration_minutes }} minutos</strong>.
+            Cada ingresso é ao portador e válido para 1 entrada mediante documento com foto (18+).
+          </p>
+
+          {{ ui.button("Gerar código Pix", variant="primary", size="lg", type="submit", icon_name="qr_code_2", full_width=True) }}
+        </form>
+
+        <p class="text-[12px] text-fg-muted text-center pt-1">
+          Ao continuar, você concorda com os
+          <a href="/termos" class="underline hover:text-accent-fg">Termos de Uso</a>,
+          a <a href="/privacidade" class="underline hover:text-accent-fg">Política de Privacidade</a>
+          e a <a href="/reembolso" class="underline hover:text-accent-fg">Política de Reembolso</a>.
+        </p>
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var form = document.querySelector("[data-qty-form]");
+      if (!form) return;
+      var unitPrice = parseFloat(form.getAttribute("data-unit-price") || "0");
+      var input = form.querySelector("#checkout-qty-input");
+      var subtotalEl = form.querySelector("[data-qty-subtotal]");
+      var decBtn = form.querySelector("[data-qty-dec]");
+      var incBtn = form.querySelector("[data-qty-inc]");
+
+      function formatBRL(value) {
+        try {
+          return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        } catch (e) {
+          return "R$ " + value.toFixed(2).replace(".", ",");
+        }
+      }
+
+      function sync() {
+        var qty = parseInt(input.value, 10);
+        if (!Number.isFinite(qty) || qty < 1) qty = 1;
+        input.value = String(qty);
+        if (subtotalEl) {
+          subtotalEl.textContent = formatBRL(qty * unitPrice);
+        }
+      }
+
+      if (decBtn) {
+        decBtn.addEventListener("click", function () {
+          var qty = parseInt(input.value, 10) || 1;
+          input.value = String(Math.max(1, qty - 1));
+          sync();
+        });
+      }
+      if (incBtn) {
+        incBtn.addEventListener("click", function () {
+          var qty = parseInt(input.value, 10) || 1;
+          input.value = String(qty + 1);
+          sync();
+        });
+      }
+      if (input) {
+        input.addEventListener("input", sync);
+        input.addEventListener("change", sync);
+      }
+    })();
+  </script>
+{% endblock %}
