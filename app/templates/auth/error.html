@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}{{ error_title }} — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <div class="py-4">
+    {% call ui.card(class="overflow-hidden text-center") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-6 sm:p-8 space-y-5">
+        <div class="w-16 h-16 rounded-full bg-status-danger-bg text-status-danger border border-status-danger-border mx-auto flex items-center justify-center">
+          {{ ui.icon("block", "text-3xl") }}
+        </div>
+        <div class="space-y-2">
+          <h1 class="font-display text-headline-lg-mobile text-fg">{{ error_title }}</h1>
+          <p class="text-body-md text-fg-muted">{{ error_message }}</p>
+        </div>
+        {{ ui.button("Voltar", variant="primary", href=back_href | default("/"), full_width=True) }}
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Criar conta — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex flex-col items-center text-center gap-2">
+      {{ ui.crest(settings=settings, size="md", variant="mark") }}
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.republic_name }}</p>
+      <h1 class="font-display text-display-lg-mobile text-fg">Criar conta</h1>
+      <p class="text-body-md text-fg-muted">Preencha seus dados para garantir seu ingresso. Evento exclusivo para maiores de 18 anos.</p>
+    </div>
+
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <form method="post" action="/criar-conta" class="p-5 sm:p-6 space-y-4" novalidate>
+        {{ ui.csrf_input(csrf_token) }}
+        {% if next_url %}
+          <input type="hidden" name="next" value="{{ next_url }}" />
+        {% endif %}
+
+        {% if form_error %}
+          {{ ui.alert(form_error, tone="danger") }}
+        {% endif %}
+
+        {{ ui.field(
+          name="name",
+          label="Nome completo",
+          type="text",
+          value=form.get("name", ""),
+          placeholder="Ex.: Lucas Ferreira",
+          error=errors.get("name"),
+          required=True,
+          autocomplete="name"
+        ) }}
+
+        {{ ui.field(
+          name="email",
+          label="E-mail",
+          type="email",
+          value=form.get("email", ""),
+          placeholder="voce@email.com",
+          helper="Usado para login e recuperação de senha.",
+          error=errors.get("email"),
+          required=True,
+          autocomplete="email"
+        ) }}
+
+        {{ ui.field(
+          name="cpf",
+          label="CPF",
+          type="text",
+          value=form.get("cpf", ""),
+          placeholder="000.000.000-00",
+          helper="Necessário para o pagamento Pix. Não aparece no ingresso.",
+          error=errors.get("cpf"),
+          required=True,
+          autocomplete="off"
+        ) }}
+
+        {{ ui.field(
+          name="birth_date",
+          label="Data de nascimento",
+          type="date",
+          value=form.get("birth_date", ""),
+          helper="Cadastro permitido apenas para maiores de 18 anos.",
+          error=errors.get("birth_date"),
+          required=True,
+          autocomplete="bday"
+        ) }}
+
+        {{ ui.field(
+          name="password",
+          label="Senha",
+          type="password",
+          placeholder="Mínimo 8 caracteres",
+          error=errors.get("password"),
+          required=True,
+          autocomplete="new-password"
+        ) }}
+
+        {{ ui.field(
+          name="password_confirm",
+          label="Confirmar senha",
+          type="password",
+          placeholder="Repita sua senha",
+          error=errors.get("password_confirm"),
+          required=True,
+          autocomplete="new-password"
+        ) }}
+
+        {% call ui.checkbox_field(
+          name="accept_terms",
+          checked=form.get("accept_terms", False),
+          error=errors.get("accept_terms"),
+          required=True
+        ) %}
+          Li e aceito os
+          <a href="/termos" target="_blank" rel="noopener" class="font-bold text-accent-fg hover:underline">Termos de Uso</a>,
+          a
+          <a href="/privacidade" target="_blank" rel="noopener" class="font-bold text-accent-fg hover:underline">Política de Privacidade</a>
+          e a
+          <a href="/reembolso" target="_blank" rel="noopener" class="font-bold text-accent-fg hover:underline">Política de Reembolso</a>.
+        {% endcall %}
+
+        <div class="pt-1">
+          {{ ui.button("Criar conta", variant="primary", type="submit", full_width=True) }}
+        </div>
+      </form>
+    {% endcall %}
+
+    <p class="text-center text-body-md text-fg-muted">
+      Já tem cadastro?
+      <a href="/entrar{% if next_url %}?next={{ next_url | urlencode }}{% endif %}" class="font-bold text-accent-fg hover:underline">
+        Já tenho conta
+      </a>
+    </p>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="account") }}
+{% endblock %}

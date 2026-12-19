@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Link inválido ou expirado — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <div class="py-4">
+    {% call ui.card(class="overflow-hidden text-center") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-6 sm:p-8 space-y-5">
+        <div class="w-16 h-16 rounded-full bg-status-danger-bg text-status-danger border border-status-danger-border mx-auto flex items-center justify-center">
+          {{ ui.icon("warning", "text-3xl") }}
+        </div>
+        <div class="space-y-2">
+          <h1 class="font-display text-headline-lg-mobile text-fg">Link inválido ou expirado</h1>
+          <p class="text-body-md text-fg-muted">
+            Este link de redefinição de senha não é válido, já foi utilizado ou passou do prazo de 1 hora.
+          </p>
+        </div>
+        <div class="space-y-2">
+          {{ ui.button("Solicitar novo link", variant="primary", href="/recuperar-senha", full_width=True) }}
+          {{ ui.button("Voltar para Entrar", variant="secondary", href="/entrar", full_width=True) }}
+        </div>
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="account") }}
+{% endblock %}

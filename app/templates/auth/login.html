@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Entrar — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex flex-col items-center text-center gap-3">
+      {{ ui.crest(settings=settings, size="lg", variant="mark") }}
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.republic_name }}</p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Entrar</h1>
+        <p class="text-body-md text-fg-muted">Acesse sua conta para ver seus ingressos.</p>
+      </div>
+    </div>
+
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <form method="post" action="/entrar" class="p-5 sm:p-6 space-y-4" novalidate>
+        {{ ui.csrf_input(csrf_token) }}
+        {% if next_url %}
+          <input type="hidden" name="next" value="{{ next_url }}" />
+        {% endif %}
+
+        {% if form_error %}
+          {{ ui.alert(form_error, tone="danger") }}
+        {% endif %}
+
+        {{ ui.field(
+          name="email",
+          label="E-mail",
+          type="email",
+          value=form.get("email", ""),
+          placeholder="voce@email.com",
+          required=True,
+          autocomplete="email"
+        ) }}
+
+        <div class="space-y-1">
+          {{ ui.field(
+            name="password",
+            label="Senha",
+            type="password",
+            placeholder="••••••••",
+            required=True,
+            autocomplete="current-password"
+          ) }}
+          <div class="text-right">
+            <a href="/recuperar-senha" class="text-body-sm font-bold text-accent-fg hover:underline">
+              Esqueci minha senha
+            </a>
+          </div>
+        </div>
+
+        {{ ui.button("Entrar", variant="primary", type="submit", full_width=True) }}
+      </form>
+    {% endcall %}
+
+    <p class="text-center text-body-md text-fg-muted">
+      Ainda não tem cadastro?
+      <a href="/criar-conta{% if next_url %}?next={{ next_url | urlencode }}{% endif %}" class="font-bold text-accent-fg hover:underline">
+        Criar conta
+      </a>
+    </p>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="account") }}
+{% endblock %}

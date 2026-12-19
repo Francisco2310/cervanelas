@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Minha Conta — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="space-y-1">
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.republic_name }}</p>
+      <h1 class="font-display text-display-lg-mobile text-fg">Minha Conta</h1>
+    </div>
+
+    {# Card de perfil #}
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-5 space-y-4">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-full bg-surface-inverse text-fg-inverse border-2 border-accent flex items-center justify-center shrink-0">
+            <span class="font-display text-xl">{{ user_initials }}</span>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-title-md text-fg truncate">{{ current_user.name }}</h2>
+            <p class="text-body-sm text-fg-muted truncate">{{ current_user.email }}</p>
+          </div>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line text-body-sm">
+          <div class="rounded bg-surface-low border border-line px-3 py-2">
+            <dt class="text-[11px] uppercase tracking-wider text-fg-muted">CPF</dt>
+            <dd class="font-mono text-mono-sm text-fg tabular-nums">{{ masked_cpf }}</dd>
+          </div>
+          <div class="rounded bg-surface-low border border-line px-3 py-2">
+            <dt class="text-[11px] uppercase tracking-wider text-fg-muted">Data de nascimento</dt>
+            <dd class="font-mono text-mono-sm text-fg tabular-nums">{{ birth_date_br }}</dd>
+          </div>
+        </dl>
+      </div>
+    {% endcall %}
+
+    {# Resumo de compras e ingressos ativos (RF03) #}
+    {% call ui.card(variant="subtle", class="p-5 space-y-3") %}
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-title-md text-fg flex items-center gap-2">
+          {{ ui.icon("confirmation_number", "text-xl text-accent-fg") }}
+          <span>Meus ingressos</span>
+        </h2>
+        {% if active_tickets_count > 0 %}
+          {{ ui.badge(active_tickets_count ~ (" ativo" if active_tickets_count == 1 else " ativos"), "ok") }}
+        {% else %}
+          {{ ui.badge("Nenhum ativo", "neutral") }}
+        {% endif %}
+      </div>
+
+      {% if active_tickets_count == 1 %}
+        <p class="text-body-md text-fg">
+          Você já comprou e possui <strong>1 ingresso ativo</strong> para {{ event_config.event_name }}.
+        </p>
+      {% elif active_tickets_count > 1 %}
+        <p class="text-body-md text-fg">
+          Você já comprou e possui <strong>{{ active_tickets_count }} ingressos ativos</strong> para {{ event_config.event_name }}.
+        </p>
+      {% elif has_purchased %}
+        <p class="text-body-md text-fg-muted">
+          Você já realizou compra anteriormente, mas não possui ingressos ativos no momento.
+        </p>
+      {% else %}
+        <p class="text-body-md text-fg-muted">
+          Você ainda não comprou ingressos para {{ event_config.event_name }}. A compra via Pix estará disponível na próxima etapa.
+        </p>
+      {% endif %}
+    {% endcall %}
+
+    {# Documentos legais #}
+    {% call ui.card(class="divide-y divide-line overflow-hidden") %}
+      <a href="/termos" class="px-4 py-3.5 flex items-center justify-between gap-3 text-body-md text-fg hover:bg-surface-low transition-colors">
+        <span>Termos de Uso</span>
+        {{ ui.icon("arrow_forward", "text-lg text-fg-muted") }}
+      </a>
+      <a href="/privacidade" class="px-4 py-3.5 flex items-center justify-between gap-3 text-body-md text-fg hover:bg-surface-low transition-colors">
+        <span>Política de Privacidade</span>
+        {{ ui.icon("arrow_forward", "text-lg text-fg-muted") }}
+      </a>
+      <a href="/reembolso" class="px-4 py-3.5 flex items-center justify-between gap-3 text-body-md text-fg hover:bg-surface-low transition-colors">
+        <span>Política de Cancelamento e Reembolso</span>
+        {{ ui.icon("arrow_forward", "text-lg text-fg-muted") }}
+      </a>
+    {% endcall %}
+
+    <form method="post" action="/sair">
+      {{ ui.csrf_input(csrf_token) }}
+      {{ ui.button("Sair da conta", variant="secondary", type="submit", icon_name="logout", full_width=True) }}
+    </form>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="account") }}
+{% endblock %}

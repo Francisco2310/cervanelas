@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Recuperar senha — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="space-y-2">
+      {{ ui.button("Voltar para Entrar", variant="ghost", size="sm", icon_name="arrow_back", href="/entrar") }}
+      <h1 class="font-display text-display-lg-mobile text-fg">Esqueceu sua senha?</h1>
+      <p class="text-body-md text-fg-muted">
+        Informe o e-mail cadastrado para enviarmos um link de redefinição de senha.
+      </p>
+    </div>
+
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <form method="post" action="/recuperar-senha" class="p-5 sm:p-6 space-y-4" novalidate>
+        {{ ui.csrf_input(csrf_token) }}
+
+        {% if form_error %}
+          {{ ui.alert(form_error, tone="danger") }}
+        {% endif %}
+
+        {{ ui.field(
+          name="email",
+          label="E-mail",
+          type="email",
+          value=form.get("email", ""),
+          placeholder="voce@email.com",
+          helper="O link é de uso único e expira em 1 hora.",
+          required=True,
+          autocomplete="email"
+        ) }}
+
+        {{ ui.button("Enviar link", variant="primary", type="submit", icon_name="mail", full_width=True) }}
+      </form>
+    {% endcall %}
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="account") }}
+{% endblock %}
