@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 2 — Contas e páginas legais (em revisão).
+> **Status atual:** Fase 3 — Site público e compra (Pix simulado) (em revisão).
 
 ## Requisitos
 
@@ -44,7 +44,15 @@ npm.cmd run build
 
 Rotas disponíveis:
 
-- `http://localhost:8000/` — Página inicial (exibe resumo de ingressos ativos quando autenticado).
+- `http://localhost:8000/` — Home pública (hero, seletor de quantidade, seção de line-up e estado "Vendas encerradas").
+- `http://localhost:8000/lineup` — Programação do evento (lida de `content["lineup"]`).
+- `http://localhost:8000/comprar?quantidade=N` — Confirmação do pedido (preserva `quantidade` ao passar por Entrar/Criar conta).
+- `http://localhost:8000/pagamento/{order_id}` — Pagamento Pix (QR code, Copia e Cola, contador regressivo, polling e simulador dev).
+- `http://localhost:8000/pagamento/{order_id}/status` — Endpoint JSON de polling/reconciliação do pedido.
+- `http://localhost:8000/pagamento/{order_id}/confirmado` — Confirmação de pagamento (redireciona se ainda `pending`/`expired`).
+- `http://localhost:8000/pagamento/{order_id}/expirado` — Estado de Pix expirado com opção de gerar novo Pix para a mesma quantidade.
+- `http://localhost:8000/meus-ingressos` — Pedidos pendentes ("Aguardando pagamento") e resumo de ingressos comprados.
+- `http://localhost:8000/webhooks/pagamentos` — Webhook assinado (HMAC-SHA256 no simulador) e idempotente.
 - `http://localhost:8000/health` — Status da aplicação em JSON.
 - `http://localhost:8000/criar-conta` — Cadastro de cliente (CPF, nascimento 18+, senha e aceite dos termos).
 - `http://localhost:8000/entrar` — Login com e-mail e senha (rate limit 5 falhas / 5 min).
@@ -73,6 +81,18 @@ Rotas disponíveis:
 | `EMAIL_FROM` | `República Só Kanelas <nao-responda@localhost>` | Remetente dos e-mails transacionais |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_USE_TLS` | `smtp.gmail.com` / `587` / vazio / vazio / `true` | Configuração SMTP real |
 | `RESEND_API_KEY` | vazio | Chave da API Resend quando `EMAIL_PROVIDER=resend` |
+| `PAYMENT_PROVIDER` | `fake` | `fake` (somente `dev`/`test`) ou `mercadopago` (Fase 8) |
+| `WEBHOOK_SECRET` | `dev-webhook-secret-troque` | Segredo HMAC-SHA256 para validar webhooks simulados |
+
+### Simulação de Pix em desenvolvimento (`APP_ENV=dev`)
+
+Com `APP_ENV=dev` e `PAYMENT_PROVIDER=fake`:
+
+1. Na Home (`/`), escolha a quantidade de ingressos e clique em **Comprar ingresso**.
+2. Se não estiver logado, faça login ou cadastre-se — a quantidade será preservada no retorno para `/comprar?quantidade=N`.
+3. Clique em **Gerar código Pix** para abrir `/pagamento/{order_id}`.
+4. No card **Simulador Pix (somente APP_ENV=dev)**, use **Simular pagamento aprovado** ou **Simular Pix expirado**. Ambos assinam o payload com `WEBHOOK_SECRET` e passam pelo mesmo fluxo de verificação e idempotência do webhook.
+5. Fora de `APP_ENV=dev`, o `FakePixProvider` é bloqueado com `RuntimeError` e a rota `/_dev/pagamentos/{id}/simular` retorna `404`.
 
 ## Como rodar os testes
 
