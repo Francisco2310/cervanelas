@@ -1,0 +1,81 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  darkMode: "class",
+  content: [
+    "./app/templates/**/*.html",
+    "./app/static/js/**/*.js",
+    "./app/**/*.py",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        // Brand palette (no teal/blue-petrol; gold reserved for small accents only)
+        "brand-burgundy": "#7F0E1D",
+        "brand-burgundy-dark": "#9E1B2E",
+        "brand-burgundy-deep": "#5A000E",
+        "brand-charcoal": "#141112",
+        "brand-gold": "#D4AF37",
+
+        // Semantic CSS-variable driven tokens (switch automatically with .dark)
+        bg: "var(--sk-bg)",
+        surface: "var(--sk-surface)",
+        "surface-low": "var(--sk-surface-low)",
+        "surface-elevated": "var(--sk-surface-elevated)",
+        "surface-inverse": "var(--sk-surface-inverse)",
+        fg: "var(--sk-fg)",
+        "fg-muted": "var(--sk-fg-muted)",
+        "fg-inverse": "var(--sk-fg-inverse)",
+        line: "var(--sk-border)",
+        "line-strong": "var(--sk-border-strong)",
+        accent: "var(--sk-accent)",
+        "accent-hover": "var(--sk-accent-hover)",
+        "accent-soft": "var(--sk-accent-soft)",
+        "accent-fg": "var(--sk-accent-fg)",
+        "on-accent": "var(--sk-on-accent)",
+
+        // Status tokens
+        "status-ok": "var(--sk-ok)",
+        "status-ok-bg": "var(--sk-ok-bg)",
+        "status-ok-border": "var(--sk-ok-border)",
+        "status-warn": "var(--sk-warn)",
+        "status-warn-bg": "var(--sk-warn-bg)",
+        "status-warn-border": "var(--sk-warn-border)",
+        "status-danger": "var(--sk-danger)",
+        "status-danger-bg": "var(--sk-danger-bg)",
+        "status-danger-border": "var(--sk-danger-border)",
+        "status-neutral": "var(--sk-neutral)",
+        "status-neutral-bg": "var(--sk-neutral-bg)",
+      },
+      borderRadius: {
+        sm: "4px",
+        DEFAULT: "8px",
+        md: "12px",
+        lg: "16px",
+        xl: "20px",
+        full: "9999px",
+      },
+      fontFamily: {
+        display: ['"Alfa Slab One"', "Georgia", "serif"],
+        headline: ['"Alfa Slab One"', "Georgia", "serif"],
+        body: ['"Overpass"', "system-ui", "sans-serif"],
+        mono: ['"Reddit Mono"', "ui-monospace", "monospace"],
+      },
+      fontSize: {
+        "display-lg": ["40px", { lineHeight: "44px", letterSpacing: "-0.5px", fontWeight: "400" }],
+        "display-lg-mobile": ["28px", { lineHeight: "32px", letterSpacing: "-0.25px", fontWeight: "400" }],
+        "headline-lg": ["34px", { lineHeight: "40px", letterSpacing: "-0.25px", fontWeight: "400" }],
+        "headline-lg-mobile": ["22px", { lineHeight: "28px", letterSpacing: "0px", fontWeight: "400" }],
+        "headline-md": ["24px", { lineHeight: "30px", letterSpacing: "0px", fontWeight: "400" }],
+        "headline-sm": ["18px", { lineHeight: "24px", letterSpacing: "0px", fontWeight: "700" }],
+        "title-md": ["16px", { lineHeight: "22px", letterSpacing: "0px", fontWeight: "700" }],
+        "body-md": ["14px", { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "400" }],
+        "body-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.2px", fontWeight: "400" }],
+        "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.25px", fontWeight: "700" }],
+        "label-sm": ["12px", { lineHeight: "14px", letterSpacing: "0.5px", fontWeight: "700" }],
+        "mono-md": ["14px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "600" }],
+        "mono-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.25px", fontWeight: "500" }],
+      },
+    },
+  },
+  plugins: [],
+};

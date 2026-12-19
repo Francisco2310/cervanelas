@@ -1,0 +1,102 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, "..");
+
+const fontsOut = path.join(root, "app", "static", "fonts");
+const iconsOut = path.join(root, "app", "templates", "icons");
+
+fs.mkdirSync(fontsOut, { recursive: true });
+fs.mkdirSync(iconsOut, { recursive: true });
+
+const fonts = [
+  ["@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2", "alfa-slab-one-latin-400.woff2"],
+  ["@fontsource/alfa-slab-one/files/alfa-slab-one-latin-ext-400-normal.woff2", "alfa-slab-one-latin-ext-400.woff2"],
+  ["@fontsource/overpass/files/overpass-latin-400-normal.woff2", "overpass-latin-400.woff2"],
+  ["@fontsource/overpass/files/overpass-latin-ext-400-normal.woff2", "overpass-latin-ext-400.woff2"],
+  ["@fontsource/overpass/files/overpass-latin-700-normal.woff2", "overpass-latin-700.woff2"],
+  ["@fontsource/overpass/files/overpass-latin-ext-700-normal.woff2", "overpass-latin-ext-700.woff2"],
+  ["@fontsource/reddit-mono/files/reddit-mono-latin-500-normal.woff2", "reddit-mono-latin-500.woff2"],
+  ["@fontsource/reddit-mono/files/reddit-mono-latin-ext-500-normal.woff2", "reddit-mono-latin-ext-500.woff2"],
+  ["@fontsource/reddit-mono/files/reddit-mono-latin-600-normal.woff2", "reddit-mono-latin-600.woff2"],
+  ["@fontsource/reddit-mono/files/reddit-mono-latin-ext-600-normal.woff2", "reddit-mono-latin-ext-600.woff2"],
+];
+
+let copiedFonts = 0;
+for (const [relSrc, destName] of fonts) {
+  const src = path.join(root, "node_modules", relSrc);
+  const dest = path.join(fontsOut, destName);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, dest);
+    copiedFonts += 1;
+  } else {
+    console.warn(`font missing: ${relSrc}`);
+  }
+}
+
+const iconNames = [
+  "home",
+  "music_note",
+  "confirmation_number",
+  "person",
+  "qr_code_2",
+  "qr_code_scanner",
+  "check_circle",
+  "error",
+  "block",
+  "warning",
+  "info",
+  "share",
+  "content_copy",
+  "light_mode",
+  "dark_mode",
+  "calendar_today",
+  "location_on",
+  "schedule",
+  "image",
+  "lock",
+  "shield",
+  "arrow_forward",
+  "arrow_back",
+  "close",
+  "logout",
+  "download",
+  "settings",
+  "dashboard",
+  "receipt_long",
+  "admin_panel_settings",
+  "verified",
+  "refresh",
+  "search",
+  "add",
+  "remove",
+  "badge",
+  "mail",
+  "visibility",
+  "visibility_off",
+  "local_bar",
+  "event",
+];
+
+const iconSrcDir = path.join(root, "node_modules", "@material-symbols", "svg-400", "outlined");
+let copiedIcons = 0;
+for (const name of iconNames) {
+  const src = path.join(iconSrcDir, `${name}.svg`);
+  const dest = path.join(iconsOut, `${name}.svg`);
+  if (!fs.existsSync(src)) {
+    console.warn(`icon missing: ${name}.svg`);
+    continue;
+  }
+  let svg = fs.readFileSync(src, "utf8");
+  // Normalize so icons inherit color and sizing from CSS classes.
+  svg = svg
+    .replace(/\swidth="[^"]*"/, "")
+    .replace(/\sheight="[^"]*"/, "")
+    .replace("<svg ", '<svg fill="currentColor" aria-hidden="true" class="sk-icon" ');
+  fs.writeFileSync(dest, svg, "utf8");
+  copiedIcons += 1;
+}
+
+console.log(`copied ${copiedFonts} font files and ${copiedIcons} icons`);

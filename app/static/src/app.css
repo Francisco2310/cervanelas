@@ -1,0 +1,276 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Local fonts (zero external CDN requests) */
+@font-face {
+  font-family: "Alfa Slab One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/alfa-slab-one-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Alfa Slab One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/alfa-slab-one-latin-ext-400.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/overpass-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/static/fonts/overpass-latin-ext-400.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/static/fonts/overpass-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/static/fonts/overpass-latin-ext-700.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Reddit Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/static/fonts/reddit-mono-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Reddit Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/static/fonts/reddit-mono-latin-ext-500.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Reddit Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/static/fonts/reddit-mono-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Reddit Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/static/fonts/reddit-mono-latin-ext-600.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Theme variables: light shirt (default) */
+:root {
+  color-scheme: light;
+  --sk-bg: #FFFFFF;
+  --sk-surface: #FFFFFF;
+  --sk-surface-low: #FAF7F7;
+  --sk-surface-elevated: #F5EFEF;
+  --sk-surface-inverse: #141112;
+  --sk-fg: #141112;
+  --sk-fg-muted: #5C4E4F;
+  --sk-fg-inverse: #FFFFFF;
+  --sk-border: #E6DCDB;
+  --sk-border-strong: #CBBABA;
+
+  --sk-accent: #7F0E1D;
+  --sk-accent-hover: #5A000E;
+  --sk-accent-soft: #F9EBED;
+  --sk-accent-fg: #7F0E1D;
+  --sk-on-accent: #FFFFFF;
+
+  --sk-ok: #15803D;
+  --sk-ok-bg: #ECFDF3;
+  --sk-ok-border: #86EFAC;
+  --sk-warn: #A16207;
+  --sk-warn-bg: #FEFCE8;
+  --sk-warn-border: #FDE047;
+  --sk-danger: #B91C1C;
+  --sk-danger-bg: #FEF2F2;
+  --sk-danger-border: #FCA5A5;
+  --sk-neutral: #4B5563;
+  --sk-neutral-bg: #F3F4F6;
+}
+
+/* Theme variables: dark shirt */
+.dark {
+  color-scheme: dark;
+  --sk-bg: #141112;
+  --sk-surface: #1C1718;
+  --sk-surface-low: #171314;
+  --sk-surface-elevated: #261F20;
+  --sk-surface-inverse: #FFFFFF;
+  --sk-fg: #FFFFFF;
+  --sk-fg-muted: #CBBDBE;
+  --sk-fg-inverse: #141112;
+  --sk-border: #33292B;
+  --sk-border-strong: #4F3F41;
+
+  --sk-accent: #9E1B2E;
+  --sk-accent-hover: #7F0E1D;
+  --sk-accent-soft: #311216;
+  --sk-accent-fg: #F5B5BC;
+  --sk-on-accent: #FFFFFF;
+
+  --sk-ok: #4ADE80;
+  --sk-ok-bg: #0E2918;
+  --sk-ok-border: #166534;
+  --sk-warn: #FACC15;
+  --sk-warn-bg: #292008;
+  --sk-warn-border: #854D0E;
+  --sk-danger: #F87171;
+  --sk-danger-bg: #2F1214;
+  --sk-danger-border: #991B1B;
+  --sk-neutral: #D1D5DB;
+  --sk-neutral-bg: #27272A;
+}
+
+@layer base {
+  html {
+    background-color: var(--sk-bg);
+    color: var(--sk-fg);
+    font-family: "Overpass", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--sk-bg);
+    color: var(--sk-fg);
+    min-height: 100vh;
+  }
+}
+
+@layer components {
+  /* Signature double burgundy stripe from the polo collar & cuffs (vinho / branco / vinho) */
+  .collar-stripe {
+    height: 8px;
+    width: 100%;
+    background: linear-gradient(
+      to bottom,
+      #7F0E1D 0%,
+      #7F0E1D 34%,
+      #FFFFFF 34%,
+      #FFFFFF 66%,
+      #7F0E1D 66%,
+      #7F0E1D 100%
+    );
+  }
+
+  .collar-stripe-thin {
+    height: 5px;
+    width: 100%;
+    background: linear-gradient(
+      to bottom,
+      #7F0E1D 0%,
+      #7F0E1D 34%,
+      #FFFFFF 34%,
+      #FFFFFF 66%,
+      #7F0E1D 66%,
+      #7F0E1D 100%
+    );
+  }
+
+  .dark .collar-stripe,
+  .dark .collar-stripe-thin {
+    background: linear-gradient(
+      to bottom,
+      #9E1B2E 0%,
+      #9E1B2E 34%,
+      #FFFFFF 34%,
+      #FFFFFF 66%,
+      #9E1B2E 66%,
+      #9E1B2E 100%
+    );
+  }
+
+  /* Inline icon helper */
+  .sk-icon {
+    display: inline-block;
+    width: 1.25em;
+    height: 1.25em;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  /* Theme-aware crest toggle */
+  .sk-brand-dark {
+    display: none;
+  }
+  .dark .sk-brand-light {
+    display: none;
+  }
+  .dark .sk-brand-dark {
+    display: inline-block;
+  }
+
+  /* Force local theme preview cards (e.g., side-by-side comparison in /_estilo) */
+  .sk-preview-light {
+    color-scheme: light;
+    --sk-bg: #FFFFFF;
+    --sk-surface: #FFFFFF;
+    --sk-surface-low: #FAF7F7;
+    --sk-surface-elevated: #F5EFEF;
+    --sk-fg: #141112;
+    --sk-fg-muted: #5C4E4F;
+    --sk-border: #E6DCDB;
+    --sk-accent: #7F0E1D;
+    --sk-accent-soft: #F9EBED;
+    --sk-accent-fg: #7F0E1D;
+    background-color: var(--sk-bg);
+    color: var(--sk-fg);
+  }
+
+  .sk-preview-dark {
+    color-scheme: dark;
+    --sk-bg: #141112;
+    --sk-surface: #1C1718;
+    --sk-surface-low: #171314;
+    --sk-surface-elevated: #261F20;
+    --sk-fg: #FFFFFF;
+    --sk-fg-muted: #CBBDBE;
+    --sk-border: #33292B;
+    --sk-accent: #9E1B2E;
+    --sk-accent-soft: #311216;
+    --sk-accent-fg: #F5B5BC;
+    background-color: var(--sk-bg);
+    color: var(--sk-fg);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
