@@ -8,15 +8,15 @@ from typing import AsyncGenerator
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app.config import STATIC_DIR, TEMPLATES_DIR, get_settings
+from app.config import STATIC_DIR, get_settings
 from app.db import Base, SessionLocal, engine, get_db
-from app.seed import ensure_seed_data, load_content_map
+from app.routers.auth import router as auth_router
+from app.routers.legal import router as legal_router
+from app.seed import ensure_seed_data
 from app.services.qr import QrColor, generate_ticket_qr_png
-
-templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+from app.web import build_base_context, render_page
 
 
 @asynccontextmanager
@@ -35,18 +35,8 @@ app = FastAPI(
 )
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-
-
-def _base_context(request: Request, db: Session) -> dict:
-    settings = get_settings()
-    event_config = ensure_seed_data(db)
-    content = load_content_map(db)
-    return {
-        "request": request,
-        "settings": settings,
-        "event_config": event_config,
-        "content": content,
-    }
+app.include_router(legal_router)
+app.include_router(auth_router)
 
 
 @app.get("/health")
@@ -57,8 +47,8 @@ def health() -> JSONResponse:
 
 @app.get("/", response_class=HTMLResponse)
 def home_stub(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
-    ctx = _base_context(request, db)
-    return templates.TemplateResponse(request, "home_stub.html", ctx)
+    ctx = build_base_context(request, db)
+    return render_page(request, "home_stub.html", ctx)
 
 
 @app.get("/_estilo", response_class=HTMLResponse)
@@ -67,7 +57,7 @@ def styleguide(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     if not settings.is_dev:
         raise HTTPException(status_code=404, detail="Not found")
 
-    ctx = _base_context(request, db)
+    ctx = build_base_context(request, db)
     cfg = ctx["event_config"]
     content = ctx["content"]
     ctx["qr_preview_url"] = f"{settings.base_url.rstrip('/')}/t/preview-so-kanelas-fase-1"
@@ -94,7 +84,7 @@ def styleguide(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
         ("content.photos.bar", content.get("photos", {}).get("bar", "")),
         ("content.brand.logo", content.get("brand", {}).get("logo", "")),
     ]
-    return templates.TemplateResponse(request, "styleguide.html", ctx)
+    return render_page(request, "styleguide.html", ctx)
 
 
 @app.get("/_estilo/qr-preview.png")
