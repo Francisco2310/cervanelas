@@ -298,6 +298,18 @@
             action_href="/"
           ) }}
           {{ ui.photo_placeholder("{{foto_palco}}", aspect="aspect-[16/7]", caption="Placeholder de foto do evento") }}
+          {% call ui.card(variant="featured") %}
+            {{ ui.collar_stripe(thin=True) }}
+            {{ ui.photo_placeholder("{{foto_hero}}", aspect="aspect-[16/7]", caption="Placeholder inverso (card featured)", inverse=True) }}
+            <div class="p-4 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-mono text-mono-sm uppercase tracking-wider text-brand-gold">Featured</p>
+                <p class="font-display text-lg text-white truncate">Card em destaque</p>
+                <p class="text-body-sm text-white/75 truncate">Mantém alto contraste nos temas claro e escuro.</p>
+              </div>
+              {{ ui.badge("18+", "gold") }}
+            </div>
+          {% endcall %}
         </div>
       </div>
     </section>

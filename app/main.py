@@ -22,7 +22,7 @@ from app.routers.legal import router as legal_router
 from app.routers.tickets import router as tickets_router
 from app.seed import DEFAULT_CONTENT_ENTRIES, ensure_seed_data
 from app.services.orders import is_sales_open
-from app.services.qr import QrColor, generate_ticket_qr_png
+from app.services.qr import QrColor, build_ticket_public_url, generate_ticket_qr_png
 from app.web import build_base_context, get_or_create_csrf_token, render_page
 
 logger = logging.getLogger(__name__)
@@ -212,7 +212,7 @@ def styleguide(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     ctx = build_base_context(request, db)
     cfg = ctx["event_config"]
     content = ctx["content"]
-    ctx["qr_preview_url"] = f"{settings.base_url.rstrip('/')}/t/preview-so-kanelas-fase-1"
+    ctx["qr_preview_url"] = build_ticket_public_url(request, settings, "preview-so-kanelas-fase-1")
     ctx["placeholders"] = [
         ("event_config.event_name", cfg.event_name),
         ("event_config.republic_name", cfg.republic_name),
@@ -241,12 +241,13 @@ def styleguide(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
 
 @app.get("/_estilo/qr-preview.png")
 def styleguide_qr_preview(
+    request: Request,
     color: QrColor = Query(default="burgundy"),
 ) -> Response:
     settings = get_settings()
     if not settings.is_dev:
         raise HTTPException(status_code=404, detail="Not found")
 
-    url = f"{settings.base_url.rstrip('/')}/t/preview-so-kanelas-fase-1"
+    url = build_ticket_public_url(request, settings, "preview-so-kanelas-fase-1")
     png_bytes = generate_ticket_qr_png(url, color=color)
     return Response(content=png_bytes, media_type="image/png")

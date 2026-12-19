@@ -133,10 +133,10 @@
   --sk-surface: #1C1718;
   --sk-surface-low: #171314;
   --sk-surface-elevated: #261F20;
-  --sk-surface-inverse: #FFFFFF;
+  --sk-surface-inverse: #23191B;
   --sk-fg: #FFFFFF;
   --sk-fg-muted: #CBBDBE;
-  --sk-fg-inverse: #141112;
+  --sk-fg-inverse: #FFFFFF;
   --sk-border: #33292B;
   --sk-border-strong: #4F3F41;
 
@@ -251,8 +251,10 @@
     --sk-surface: #1C1718;
     --sk-surface-low: #171314;
     --sk-surface-elevated: #261F20;
+    --sk-surface-inverse: #23191B;
     --sk-fg: #FFFFFF;
     --sk-fg-muted: #CBBDBE;
+    --sk-fg-inverse: #FFFFFF;
     --sk-border: #33292B;
     --sk-accent: #9E1B2E;
     --sk-accent-soft: #311216;

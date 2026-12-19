@@ -196,7 +196,7 @@
 {% macro card(variant="default", class="") -%}
   {% set variants = {
     "default": "bg-surface border border-line rounded-lg",
-    "featured": "bg-surface-inverse text-fg-inverse border border-line-strong rounded-lg overflow-hidden",
+    "featured": "bg-surface-inverse text-fg-inverse border border-accent/50 rounded-lg overflow-hidden",
     "subtle": "bg-surface-low border border-line rounded-lg"
   } %}
   <div class="{{ variants.get(variant, variants['default']) }} {{ class }}">
@@ -300,7 +300,7 @@
       {% endif %}
 
       <div class="rounded-md bg-surface-inverse px-3.5 py-2.5 flex items-center justify-between gap-2">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-fg-inverse/75">Código</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-white/75">Código</span>
         <span class="font-mono text-mono-md tracking-wider text-brand-gold tabular-nums">{{ short_code }}</span>
       </div>
 
@@ -507,12 +507,22 @@
 {%- endmacro %}
 
 
-{% macro photo_placeholder(placeholder_key="{{foto_hero}}", aspect="aspect-[16/9]", caption=None, class="") -%}
-  <div class="rounded-lg border border-dashed border-line-strong bg-surface-elevated overflow-hidden flex flex-col items-center justify-center text-center p-4 gap-1.5 text-fg-muted {{ aspect }} {{ class }}">
-    {{ icon("image", "text-3xl text-accent-fg") }}
-    <span class="font-mono text-mono-sm text-fg">{{ placeholder_key }}</span>
-    {% if caption %}
-      <span class="text-body-sm text-fg-muted">{{ caption }}</span>
-    {% endif %}
-  </div>
+{% macro photo_placeholder(placeholder_key="{{foto_hero}}", aspect="aspect-[16/9]", caption=None, inverse=False, class="") -%}
+  {% if inverse %}
+    <div class="border-0 border-b border-white/15 bg-black/30 overflow-hidden flex flex-col items-center justify-center text-center p-4 gap-1.5 text-white/75 {{ aspect }} {{ class }}">
+      {{ icon("image", "text-3xl text-brand-gold") }}
+      <span class="font-mono text-mono-sm text-white">{{ placeholder_key }}</span>
+      {% if caption %}
+        <span class="text-body-sm text-white/70">{{ caption }}</span>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="rounded-lg border border-dashed border-line-strong bg-surface-elevated overflow-hidden flex flex-col items-center justify-center text-center p-4 gap-1.5 text-fg-muted {{ aspect }} {{ class }}">
+      {{ icon("image", "text-3xl text-accent-fg") }}
+      <span class="font-mono text-mono-sm text-fg">{{ placeholder_key }}</span>
+      {% if caption %}
+        <span class="text-body-sm text-fg-muted">{{ caption }}</span>
+      {% endif %}
+    </div>
+  {% endif %}
 {%- endmacro %}
