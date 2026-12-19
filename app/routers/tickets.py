@@ -15,24 +15,16 @@ from app.config import get_settings
 from app.db import get_db
 from app.models import Order, Ticket, User
 from app.routers.checkout import remaining_seconds, sync_order_status
+from app.services.gate import (
+    has_valid_staff_session,
+    normalize_ticket_token,
+    record_validation,
+)
 from app.services.orders import BRT_TZ, as_utc, get_latest_payment, is_sales_open
 from app.services.qr import QrColor, build_ticket_public_url, get_cached_ticket_qr_png
 from app.web import build_base_context, render_page
 
 router = APIRouter(tags=["tickets"])
-
-
-def normalize_ticket_token(raw_token: str) -> str | None:
-    """Validate public ticket token format and reject short codes (RF14, RF16)."""
-    if not raw_token:
-        return None
-    if "\x00" in raw_token:
-        return None
-    if len(raw_token) < 20 or len(raw_token) > 128:
-        return None
-    if raw_token.upper().startswith("SK-"):
-        return None
-    return raw_token
 
 
 def get_ticket_by_token(db: Session, raw_token: str) -> Ticket | None:
@@ -165,11 +157,64 @@ def my_tickets_page(
 def public_ticket_status_page(
     token: str,
     request: Request,
+    publico: str = Query(default=""),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Read-only public status page for a ticket bearer (RF20, RF21)."""
+    """Read-only public status page for bearers, or staff confirmation when authorized (RF20-RF28)."""
     ctx = build_base_context(request, db)
     ticket = get_ticket_by_token(db, token)
+    is_staff = (
+        publico != "1"
+        and has_valid_staff_session(request, ctx["event_config"], settings=ctx["settings"])
+    )
+
+    if is_staff:
+        device = request.headers.get("user-agent")
+        if ticket is None:
+            record_validation(
+                db,
+                ticket_id=None,
+                token_or_code=token,
+                result="invalid",
+                device=device,
+            )
+            ctx["result"] = "invalid"
+            ctx["short_code"] = "—"
+            ctx["message"] = "Ingresso não encontrado ou link inválido."
+            ctx["timestamp_brt"] = None
+            return render_page(request, "gate/result.html", ctx, status_code=404)
+
+        if ticket.status == "paid":
+            ctx["ticket"] = ticket
+            return render_page(request, "gate/confirm.html", ctx)
+
+        if ticket.status == "used":
+            record_validation(
+                db,
+                ticket_id=ticket.id,
+                token_or_code=ticket.short_code,
+                result="used",
+                device=device,
+            )
+            ctx["result"] = "used"
+            ctx["short_code"] = ticket.short_code
+            ctx["message"] = "Este ingresso já foi utilizado anteriormente."
+            ctx["timestamp_brt"] = format_brt_datetime(ticket.used_at)
+            return render_page(request, "gate/result.html", ctx)
+
+        record_validation(
+            db,
+            ticket_id=ticket.id,
+            token_or_code=ticket.short_code,
+            result="invalid",
+            device=device,
+        )
+        ctx["result"] = "invalid"
+        ctx["short_code"] = ticket.short_code
+        ctx["message"] = "Este ingresso está cancelado, reembolsado ou aguardando pagamento."
+        ctx["timestamp_brt"] = None
+        return render_page(request, "gate/result.html", ctx)
+
     if ticket is None:
         return render_page(request, "tickets/invalid_link.html", ctx, status_code=404)
 

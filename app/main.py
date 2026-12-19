@@ -18,6 +18,7 @@ from app.db import Base, SessionLocal, engine, get_db
 from app.models import EventConfig
 from app.routers.auth import router as auth_router
 from app.routers.checkout import router as checkout_router
+from app.routers.gate import router as gate_router
 from app.routers.legal import router as legal_router
 from app.routers.tickets import router as tickets_router
 from app.seed import DEFAULT_CONTENT_ENTRIES, ensure_seed_data
@@ -96,6 +97,7 @@ app.include_router(legal_router)
 app.include_router(auth_router)
 app.include_router(checkout_router)
 app.include_router(tickets_router)
+app.include_router(gate_router)
 
 
 @app.exception_handler(StarletteHTTPException)
