@@ -59,6 +59,7 @@
                 name="quantidade"
                 type="number"
                 min="1"
+                max="100"
                 step="1"
                 value="{{ quantity }}"
                 inputmode="numeric"
@@ -133,6 +134,7 @@
       function sync() {
         var qty = parseInt(input.value, 10);
         if (!Number.isFinite(qty) || qty < 1) qty = 1;
+        if (qty > 100) qty = 100;
         input.value = String(qty);
         if (subtotalEl) {
           subtotalEl.textContent = formatBRL(qty * unitPrice);
@@ -149,7 +151,7 @@
       if (incBtn) {
         incBtn.addEventListener("click", function () {
           var qty = parseInt(input.value, 10) || 1;
-          input.value = String(qty + 1);
+          input.value = String(Math.min(100, qty + 1));
           sync();
         });
       }

@@ -25,6 +25,8 @@ from app.services.security import (
     verify_password,
 )
 from app.services.validators import (
+    MAX_NAME_LENGTH,
+    MAX_PASSWORD_LENGTH,
     mask_cpf,
     normalize_cpf,
     validate_adult_birth_date,
@@ -71,7 +73,7 @@ def _csrf_failed_response(request: Request, db: Session) -> HTMLResponse:
 
 
 def _get_valid_reset_token(db: Session, raw_token: str) -> PasswordResetToken | None:
-    if not raw_token or len(raw_token) < 16:
+    if not raw_token or "\x00" in raw_token or len(raw_token) < 16 or len(raw_token) > 256:
         return None
     token_hash = hash_reset_token(raw_token)
     row = db.scalar(
@@ -133,8 +135,8 @@ def register_submit(
     }
     errors: dict[str, str] = {}
 
-    if len(clean_name) < 2:
-        errors["name"] = "Informe seu nome completo."
+    if "\x00" in (name or "") or len(clean_name) < 2 or len(clean_name) > MAX_NAME_LENGTH:
+        errors["name"] = f"O nome deve ter entre 2 e {MAX_NAME_LENGTH} caracteres."
 
     clean_email = ""
     if not email.strip():
@@ -269,7 +271,10 @@ def login_submit(
         return render_page(request, "auth/login.html", ctx, status_code=429)
 
     user = db.scalar(select(User).where(User.email == normalized_email))
-    if user is None:
+    if "\x00" in (password or "") or len(password or "") > MAX_PASSWORD_LENGTH:
+        dummy_verify_password("too-long")
+        valid = False
+    elif "\x00" in (email or "") or user is None:
         dummy_verify_password(password)
         valid = False
     else:

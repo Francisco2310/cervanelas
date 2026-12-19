@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.models import Order, Payment, Ticket, User, utcnow
 from app.services.orders import (
+    MAX_ORDER_QUANTITY,
     apply_provider_payment_status,
     as_utc,
     create_pix_order,
@@ -32,6 +33,8 @@ from app.web import build_base_context, render_page
 
 router = APIRouter(tags=["checkout"])
 
+MAX_SQL_INT = 2_147_483_647
+
 
 def _csrf_failed_response(request: Request, db: Session, back_href: str = "/") -> HTMLResponse:
     ctx = build_base_context(request, db)
@@ -49,6 +52,8 @@ def _login_redirect(next_path: str) -> RedirectResponse:
 
 
 def _load_owned_order(db: Session, order_id: int, user_id: int) -> Order | None:
+    if order_id < 1 or order_id > MAX_SQL_INT:
+        return None
     stmt = (
         select(Order)
         .options(selectinload(Order.payments), selectinload(Order.tickets))
@@ -104,8 +109,15 @@ def checkout_confirm_page(
         return render_page(request, "checkout/sales_closed.html", ctx, status_code=400)
 
     qty = _parse_quantity(quantidade, default=1)
+    form_error: str | None = None
     if qty < 1:
         qty = 1
+    elif qty > MAX_ORDER_QUANTITY:
+        qty = MAX_ORDER_QUANTITY
+        form_error = (
+            f"Cada pedido pode ter no máximo {MAX_ORDER_QUANTITY} ingressos por vez. "
+            "Para quantidades maiores, faça mais de um pedido."
+        )
 
     user: User | None = ctx["current_user"]
     if user is None:
@@ -114,7 +126,7 @@ def checkout_confirm_page(
     ctx["quantity"] = qty
     ctx["unit_price"] = ctx["event_config"].price_amount
     ctx["total_amount"] = ctx["event_config"].price_amount * qty
-    ctx["form_error"] = None
+    ctx["form_error"] = form_error
     return render_page(request, "checkout/confirm.html", ctx)
 
 
@@ -131,11 +143,12 @@ def checkout_create_order(
 
     user: User | None = ctx["current_user"]
     if user is None:
-        safe_qty = qty if qty >= 1 else 1
+        safe_qty = min(max(qty, 1), MAX_ORDER_QUANTITY)
         return _login_redirect(f"/comprar?quantidade={safe_qty}")
 
     if not verify_csrf_token(request.cookies.get(settings.csrf_cookie_name), csrf_token):
-        return _csrf_failed_response(request, db, back_href=f"/comprar?quantidade={max(qty, 1)}")
+        safe_qty = min(max(qty, 1), MAX_ORDER_QUANTITY)
+        return _csrf_failed_response(request, db, back_href=f"/comprar?quantidade={safe_qty}")
 
     if not is_sales_open(ctx["event_config"]):
         return render_page(request, "checkout/sales_closed.html", ctx, status_code=400)
@@ -145,6 +158,16 @@ def checkout_create_order(
         ctx["unit_price"] = ctx["event_config"].price_amount
         ctx["total_amount"] = ctx["event_config"].price_amount
         ctx["form_error"] = "Escolha pelo menos 1 ingresso para continuar."
+        return render_page(request, "checkout/confirm.html", ctx, status_code=400)
+
+    if qty > MAX_ORDER_QUANTITY:
+        ctx["quantity"] = MAX_ORDER_QUANTITY
+        ctx["unit_price"] = ctx["event_config"].price_amount
+        ctx["total_amount"] = ctx["event_config"].price_amount * MAX_ORDER_QUANTITY
+        ctx["form_error"] = (
+            f"Cada pedido pode ter no máximo {MAX_ORDER_QUANTITY} ingressos por vez. "
+            "Para quantidades maiores, faça mais de um pedido."
+        )
         return render_page(request, "checkout/confirm.html", ctx, status_code=400)
 
     provider = get_payment_provider(settings)
@@ -292,6 +315,12 @@ def renew_expired_order_pix(
     if old_order is None:
         raise HTTPException(status_code=404, detail="Pedido não encontrado.")
 
+    old_order = _sync_order_status(db, old_order)
+    if old_order.status == "paid":
+        return RedirectResponse(url=f"/pagamento/{old_order.id}/confirmado", status_code=303)
+    if old_order.status == "pending":
+        return RedirectResponse(url=f"/pagamento/{old_order.id}", status_code=303)
+
     if not is_sales_open(ctx["event_config"]):
         return render_page(request, "checkout/sales_closed.html", ctx, status_code=400)
 
@@ -415,6 +444,9 @@ def dev_simulate_payment(
 
     if not verify_csrf_token(request.cookies.get(settings.csrf_cookie_name), csrf_token):
         return _csrf_failed_response(request, db, back_href="/meus-ingressos")
+
+    if payment_id < 1 or payment_id > MAX_SQL_INT:
+        raise HTTPException(status_code=404, detail="Pagamento não encontrado.")
 
     payment = db.get(Payment, payment_id)
     if payment is None:

@@ -2,23 +2,77 @@
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import STATIC_DIR, get_settings
 from app.db import Base, SessionLocal, engine, get_db
+from app.models import EventConfig
 from app.routers.auth import router as auth_router
 from app.routers.checkout import router as checkout_router
 from app.routers.legal import router as legal_router
-from app.seed import ensure_seed_data
+from app.seed import DEFAULT_CONTENT_ENTRIES, ensure_seed_data
 from app.services.orders import is_sales_open
 from app.services.qr import QrColor, generate_ticket_qr_png
-from app.web import build_base_context, render_page
+from app.web import build_base_context, get_or_create_csrf_token, render_page
+
+logger = logging.getLogger(__name__)
+
+
+def _wants_json(request: Request) -> bool:
+    """Return True when the client/route expects JSON instead of an HTML error page."""
+    path = request.url.path or ""
+    if (
+        path == "/health"
+        or path.startswith("/webhooks/")
+        or path.endswith("/status")
+        or path.endswith(".png")
+    ):
+        return True
+    accept = (request.headers.get("accept") or "").lower()
+    if "application/json" in accept and "text/html" not in accept:
+        return True
+    return False
+
+
+def _render_error_page(
+    request: Request,
+    *,
+    status_code: int,
+    title: str,
+    message: str,
+    icon_name: str = "error",
+) -> HTMLResponse:
+    """Render errors/http_error.html with safe DB fallback."""
+    try:
+        with SessionLocal() as db:
+            ctx = build_base_context(request, db)
+    except Exception:
+        logger.exception("Failed to load DB context while rendering HTTP %s error page", status_code)
+        settings = get_settings()
+        ctx = {
+            "request": request,
+            "settings": settings,
+            "event_config": EventConfig(id=1),
+            "content": DEFAULT_CONTENT_ENTRIES,
+            "current_user": None,
+            "active_tickets_count": 0,
+            "total_purchased_tickets_count": 0,
+            "csrf_token": get_or_create_csrf_token(request, settings=settings),
+        }
+    ctx["status_code"] = status_code
+    ctx["error_title"] = title
+    ctx["error_message"] = message
+    ctx["error_icon"] = icon_name
+    return render_page(request, "errors/http_error.html", ctx, status_code=status_code)
 
 
 @asynccontextmanager
@@ -40,6 +94,92 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(legal_router)
 app.include_router(auth_router)
 app.include_router(checkout_router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+    if _wants_json(request):
+        return JSONResponse(
+            {"detail": exc.detail},
+            status_code=exc.status_code,
+            headers=getattr(exc, "headers", None),
+        )
+
+    status_code = exc.status_code
+    detail_str = exc.detail if isinstance(exc.detail, str) else ""
+    if status_code == 404:
+        title = "Página não encontrada"
+        message = (
+            detail_str
+            if detail_str and detail_str not in ("Not Found", "Not found")
+            else "O endereço acessado não existe ou não está mais disponível."
+        )
+        icon_name = "search"
+    elif status_code == 405:
+        title = "Ação inválida por este endereço"
+        message = (
+            "Esta operação só pode ser enviada pelos botões da própria página, "
+            "não diretamente pela barra de endereços."
+        )
+        icon_name = "block"
+    elif status_code == 403:
+        title = "Acesso negado"
+        message = detail_str or "Você não tem permissão para acessar este recurso."
+        icon_name = "shield"
+    elif status_code == 429:
+        title = "Muitas tentativas"
+        message = "Aguarde alguns instantes antes de tentar novamente."
+        icon_name = "warning"
+    else:
+        title = "Solicitação inválida"
+        message = detail_str or "Não foi possível processar sua solicitação."
+        icon_name = "error"
+
+    return _render_error_page(
+        request,
+        status_code=status_code,
+        title=title,
+        message=message,
+        icon_name=icon_name,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> Response:
+    if _wants_json(request):
+        return JSONResponse({"detail": exc.errors()}, status_code=422)
+
+    has_path_error = any("path" in (err.get("loc") or ()) for err in exc.errors())
+    if has_path_error:
+        return _render_error_page(
+            request,
+            status_code=404,
+            title="Página não encontrada",
+            message="O endereço ou código informado não foi encontrado.",
+            icon_name="search",
+        )
+
+    return _render_error_page(
+        request,
+        status_code=400,
+        title="Dados inválidos",
+        message="Os parâmetros informados neste endereço são inválidos.",
+        icon_name="warning",
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> Response:
+    logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
+    if _wants_json(request):
+        return JSONResponse({"detail": "Erro interno do servidor."}, status_code=500)
+    return _render_error_page(
+        request,
+        status_code=500,
+        title="Erro inesperado",
+        message="Não foi possível concluir sua solicitação agora. Tente novamente em instantes.",
+        icon_name="error",
+    )
 
 
 @app.get("/health")

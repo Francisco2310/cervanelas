@@ -15,6 +15,7 @@ from app.services.payments import PaymentProvider, PixChargeRequest
 # Unambiguous uppercase alphanumeric alphabet (excludes I, O, 0, 1).
 SHORT_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 BRT_TZ = timezone(timedelta(hours=-3))
+MAX_ORDER_QUANTITY = 100
 
 
 def as_utc(dt: datetime) -> datetime:
@@ -107,8 +108,10 @@ def create_pix_order(
     """Create a pending Order, N pending Tickets, and a Pix Payment charge."""
     if not is_sales_open(event_config):
         raise ValueError("As vendas online para este evento estão encerradas.")
-    if quantity < 1:
-        raise ValueError("A quantidade de ingressos deve ser pelo menos 1.")
+    if quantity < 1 or quantity > MAX_ORDER_QUANTITY:
+        raise ValueError(
+            f"A quantidade de ingressos deve estar entre 1 e {MAX_ORDER_QUANTITY} por pedido."
+        )
 
     unit_price = Decimal(str(event_config.price_amount)).quantize(Decimal("0.01"))
     total_amount = (unit_price * quantity).quantize(Decimal("0.01"))

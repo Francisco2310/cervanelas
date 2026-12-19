@@ -7,6 +7,9 @@ from datetime import date
 
 EMAIL_RE = re.compile(r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$")
 MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128
+MAX_EMAIL_LENGTH = 254
+MAX_NAME_LENGTH = 160
 MAX_AGE_YEARS = 120
 
 
@@ -17,6 +20,8 @@ def normalize_cpf(raw: str) -> str:
 
 def validate_cpf(raw: str) -> str:
     """Validate a Brazilian CPF and return the canonical 11-digit string."""
+    if not raw or "\x00" in raw:
+        raise ValueError("CPF inválido.")
     digits = normalize_cpf(raw)
     if len(digits) != 11:
         raise ValueError("Informe um CPF válido com 11 dígitos.")
@@ -72,15 +77,21 @@ def validate_adult_birth_date(birth_date: date, today: date | None = None) -> da
 
 def validate_email(raw: str) -> str:
     """Normalize and validate an email address."""
-    email = (raw or "").strip().lower()
-    if not email or len(email) > 255 or not EMAIL_RE.match(email):
+    if not raw or "\x00" in raw:
+        raise ValueError("Informe um endereço de e-mail válido.")
+    email = raw.strip().lower()
+    if not email or len(email) > MAX_EMAIL_LENGTH or not EMAIL_RE.match(email):
         raise ValueError("Informe um endereço de e-mail válido.")
     return email
 
 
 def validate_password(password: str, password_confirm: str | None = None) -> None:
     """Validate password length and optional confirmation match."""
-    if not password or len(password) < MIN_PASSWORD_LENGTH:
+    if not password or "\x00" in password:
+        raise ValueError("Senha inválida.")
+    if len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"A senha deve ter pelo menos {MIN_PASSWORD_LENGTH} caracteres.")
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise ValueError(f"A senha deve ter no máximo {MAX_PASSWORD_LENGTH} caracteres.")
     if password_confirm is not None and password != password_confirm:
         raise ValueError("As senhas não conferem.")
