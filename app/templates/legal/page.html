@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}{{ doc.title }} — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-5">
+    <nav class="flex flex-wrap gap-2" aria-label="Documentos legais">
+      {% for item in legal_nav %}
+        {% set is_current = (item.slug == doc.slug) %}
+        <a
+          href="{{ item.path }}"
+          class="inline-flex items-center rounded-full px-3 py-1.5 text-label-sm border transition-colors {{ 'bg-accent text-on-accent border-accent' if is_current else 'bg-surface-low text-fg border-line hover:border-accent hover:text-accent-fg' }}"
+          {% if is_current %}aria-current="page"{% endif %}
+        >
+          {{ item.nav_label }}
+        </a>
+      {% endfor %}
+    </nav>
+
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-5 sm:p-6 sk-prose">
+        {{ legal_html | safe }}
+      </div>
+    {% endcall %}
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-body-sm text-fg-muted">
+      <span>Versão dos termos: <strong class="font-mono text-fg">{{ settings.terms_version }}</strong></span>
+      {{ ui.button("Voltar ao início", variant="ghost", size="sm", icon_name="arrow_back", href="/") }}
+    </div>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="home") }}
+{% endblock %}
