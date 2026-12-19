@@ -1,0 +1,357 @@
+{# Shared UI component library — República Só Kanelas: Cervanelas #}
+{# Every page must compose UI from these macros (AGENTS.md §5). #}
+
+{% macro icon(name, class="") -%}
+  <span class="inline-flex items-center justify-center shrink-0 {{ class }}" aria-hidden="true">
+    {% include "icons/" ~ name ~ ".svg" %}
+  </span>
+{%- endmacro %}
+
+
+{% macro collar_stripe(thin=False, class="") -%}
+  <div class="{{ 'collar-stripe-thin' if thin else 'collar-stripe' }} {{ class }}" aria-hidden="true"></div>
+{%- endmacro %}
+
+
+{% macro brazil_flag(class="w-5 h-3.5") -%}
+  <svg viewBox="0 0 28 20" class="inline-block rounded-[2px] border border-line/60 shrink-0 {{ class }}" role="img" aria-label="Bandeira do Brasil">
+    <rect width="28" height="20" fill="#009B3A"/>
+    <polygon points="14,2.5 25,10 14,17.5 3,10" fill="#FEDF00"/>
+    <circle cx="14" cy="10" r="4.2" fill="#002776"/>
+    <path d="M 10 9.4 C 12.6 8.3 15.8 8.7 18.1 10.6" stroke="#FFFFFF" stroke-width="0.9" fill="none"/>
+  </svg>
+{%- endmacro %}
+
+
+{% macro crest(settings, size="md", variant="full", class="") -%}
+  {% set sizes = {
+    "xs": "w-6 h-6",
+    "sm": "w-9 h-9",
+    "md": "w-14 h-14",
+    "lg": "w-24 h-24",
+    "xl": "w-36 h-36"
+  } %}
+  {% set cls = sizes.get(size, size) ~ " object-contain select-none " ~ class %}
+  {% if variant == "mark" %}
+    <img src="/static/{{ settings.brand_mark }}" alt="Marca República Só Kanelas" class="sk-brand-light {{ cls }}" />
+    <img src="/static/{{ settings.brand_mark_dark }}" alt="Marca República Só Kanelas" class="sk-brand-dark {{ cls }}" />
+  {% else %}
+    <img src="/static/{{ settings.brand_logo_light }}" alt="Brasão República Só Kanelas" class="sk-brand-light {{ cls }}" />
+    <img src="/static/{{ settings.brand_logo_dark }}" alt="Brasão República Só Kanelas" class="sk-brand-dark {{ cls }}" />
+  {% endif %}
+{%- endmacro %}
+
+
+{% macro logo_placeholder(label="{{logo}}", size="md", class="") -%}
+  {% set sizes = {
+    "sm": "w-16 h-16 text-[10px]",
+    "md": "w-24 h-24 text-xs",
+    "lg": "w-32 h-32 text-xs"
+  } %}
+  <div class="rounded-full border border-dashed border-line-strong bg-surface-elevated flex flex-col items-center justify-center text-center p-2 text-fg-muted {{ sizes.get(size, sizes['md']) }} {{ class }}">
+    {{ icon("shield", "text-accent-fg mb-0.5") }}
+    <span class="font-mono break-all leading-tight">{{ label }}</span>
+  </div>
+{%- endmacro %}
+
+
+{% macro theme_toggle(compact=False) -%}
+  <button
+    type="button"
+    data-theme-toggle
+    class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-low px-3 py-1.5 text-label-sm text-fg hover:border-accent hover:text-accent-fg transition-colors"
+    aria-label="Alternar tema claro ou escuro"
+  >
+    <span class="dark:hidden inline-flex items-center">{{ icon("dark_mode", "text-base") }}</span>
+    <span class="hidden dark:inline-flex items-center">{{ icon("light_mode", "text-base") }}</span>
+    {% if not compact %}
+      <span data-theme-label>Escuro</span>
+    {% endif %}
+  </button>
+{%- endmacro %}
+
+
+{% macro header(settings, republic_name, event_name, show_dev_link=False) -%}
+  <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5 min-w-0 group">
+        {{ crest(settings=settings, size="sm", variant="mark") }}
+        <div class="min-w-0 leading-tight">
+          <div class="font-display text-sm sm:text-base tracking-wide text-accent-fg truncate uppercase">
+            {{ republic_name }}
+          </div>
+          <div class="text-[11px] font-bold tracking-widest text-fg-muted uppercase truncate flex items-center gap-1.5">
+            <span>{{ event_name }}</span>
+            {{ brazil_flag("w-4 h-2.5") }}
+          </div>
+        </div>
+      </a>
+      <div class="flex items-center gap-2 shrink-0">
+        {% if show_dev_link %}
+          <a href="/_estilo" class="hidden sm:inline-flex items-center gap-1 rounded-full border border-line bg-accent-soft px-3 py-1.5 text-label-sm text-accent-fg hover:border-accent transition-colors">
+            {{ icon("info", "text-sm") }}
+            <span>/_estilo</span>
+          </a>
+        {% endif %}
+        {{ theme_toggle() }}
+      </div>
+    </div>
+  </header>
+{%- endmacro %}
+
+
+{% macro bottom_nav(active="home", items=None) -%}
+  {% set nav_items = items if items is not none else [
+    {"id": "home", "label": "Início", "href": "/", "icon": "home"},
+    {"id": "lineup", "label": "Line-up", "href": "/#lineup", "icon": "music_note"},
+    {"id": "tickets", "label": "Ingressos", "href": "/#ingressos", "icon": "confirmation_number"},
+    {"id": "account", "label": "Conta", "href": "/#conta", "icon": "person"}
+  ] %}
+  <nav class="sticky bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur" aria-label="Navegação principal">
+    <ul class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      {% for item in nav_items %}
+        {% set is_active = (item.id == active) %}
+        <li>
+          <a
+            href="{{ item.href }}"
+            class="flex flex-col items-center justify-center h-full gap-0.5 text-[11px] font-bold transition-colors {{ 'text-accent-fg border-t-2 border-accent' if is_active else 'text-fg-muted hover:text-fg border-t-2 border-transparent' }}"
+            {% if is_active %}aria-current="page"{% endif %}
+          >
+            {{ icon(item.icon, "text-[20px]") }}
+            <span>{{ item.label }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+{%- endmacro %}
+
+
+{% macro button(label, variant="primary", size="md", type="button", href=None, icon_name=None, full_width=False, disabled=False, extra_class="") -%}
+  {% set variants = {
+    "primary": "bg-accent text-on-accent hover:bg-accent-hover border border-accent",
+    "secondary": "bg-surface text-fg border border-line-strong hover:border-accent hover:text-accent-fg",
+    "ghost": "bg-transparent text-accent-fg border border-transparent hover:bg-accent-soft",
+    "danger": "bg-status-danger text-white border border-status-danger hover:opacity-90",
+    "icon": "bg-surface-low text-fg border border-line hover:border-accent hover:text-accent-fg !px-2.5"
+  } %}
+  {% set sizes = {
+    "sm": "px-3 py-1.5 text-label-sm rounded",
+    "md": "px-4 py-2.5 text-label-lg rounded",
+    "lg": "px-5 py-3 text-base font-bold rounded-md",
+    "gate": "px-6 py-4 text-lg font-bold rounded-md min-h-[56px]"
+  } %}
+  {% set classes = "inline-flex items-center justify-center gap-2 font-body font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-bg disabled:opacity-50 disabled:cursor-not-allowed " ~ variants.get(variant, variants["primary"]) ~ " " ~ sizes.get(size, sizes["md"]) ~ (" w-full" if full_width else "") ~ " " ~ extra_class %}
+  {% if href and not disabled %}
+    <a href="{{ href }}" class="{{ classes }}">
+      {% if icon_name %}{{ icon(icon_name, "text-[1.15em]") }}{% endif %}
+      {% if variant != "icon" %}<span>{{ label }}</span>{% endif %}
+    </a>
+  {% else %}
+    <button type="{{ type }}" class="{{ classes }}" {% if disabled %}disabled{% endif %} {% if variant == "icon" %}aria-label="{{ label }}"{% endif %}>
+      {% if icon_name %}{{ icon(icon_name, "text-[1.15em]") }}{% endif %}
+      {% if variant != "icon" %}<span>{{ label }}</span>{% endif %}
+    </button>
+  {% endif %}
+{%- endmacro %}
+
+
+{% macro badge(label, tone="neutral", class="") -%}
+  {% set tones = {
+    "accent": "bg-accent-soft text-accent-fg border border-accent/30",
+    "ok": "bg-status-ok-bg text-status-ok border border-status-ok-border",
+    "warn": "bg-status-warn-bg text-status-warn border border-status-warn-border",
+    "danger": "bg-status-danger-bg text-status-danger border border-status-danger-border",
+    "neutral": "bg-status-neutral-bg text-status-neutral border border-line",
+    "gold": "bg-surface-inverse text-brand-gold border border-brand-gold/50"
+  } %}
+  <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider {{ tones.get(tone, tones['neutral']) }} {{ class }}">
+    {{ label }}
+  </span>
+{%- endmacro %}
+
+
+{% macro card(variant="default", class="") -%}
+  {% set variants = {
+    "default": "bg-surface border border-line rounded-lg",
+    "featured": "bg-surface-inverse text-fg-inverse border border-line-strong rounded-lg overflow-hidden",
+    "subtle": "bg-surface-low border border-line rounded-lg"
+  } %}
+  <div class="{{ variants.get(variant, variants['default']) }} {{ class }}">
+    {{ caller() }}
+  </div>
+{%- endmacro %}
+
+
+{% macro section_title(title, eyebrow=None, class="") -%}
+  <div class="space-y-1 {{ class }}">
+    {% if eyebrow %}
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ eyebrow }}</p>
+    {% endif %}
+    <h2 class="font-display text-headline-lg-mobile sm:text-headline-md text-fg tracking-tight">
+      {{ title }}
+    </h2>
+  </div>
+{%- endmacro %}
+
+
+{% macro ticket_card(settings, short_code, status="paid", event_name="Cervanelas", event_date="{{data_evento}}", venue="{{local}}", qr_url=None, used_at=None, share_href="#") -%}
+  {% set status_map = {
+    "paid": ("Ativo", "ok"),
+    "pending": ("Aguardando", "warn"),
+    "used": ("Utilizado", "neutral"),
+    "refunded": ("Reembolsado", "danger"),
+    "expired": ("Expirado", "danger")
+  } %}
+  {% set s_label, s_tone = status_map.get(status, ("Status", "neutral")) %}
+  <article class="rounded-lg border border-line-strong bg-surface overflow-hidden">
+    {{ collar_stripe(thin=True) }}
+    <div class="p-4 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          {{ crest(settings=settings, size="sm", variant="mark") }}
+          <div class="min-w-0">
+            <h3 class="font-display text-lg leading-tight text-fg truncate">{{ event_name }}</h3>
+            <p class="text-body-sm text-fg-muted truncate">{{ event_date }} • {{ venue }}</p>
+          </div>
+        </div>
+        {{ badge(s_label, s_tone) }}
+      </div>
+
+      {% if qr_url %}
+        <div class="bg-white rounded-md p-3 border border-line flex items-center justify-center">
+          <img src="{{ qr_url }}" alt="QR code do ingresso {{ short_code }}" class="w-48 h-48 object-contain" />
+        </div>
+      {% else %}
+        <div class="bg-surface-low rounded-md p-6 border border-dashed border-line-strong flex flex-col items-center justify-center text-center text-fg-muted gap-1.5">
+          {{ icon("qr_code_2", "text-4xl text-accent-fg") }}
+          <span class="text-body-sm">QR code gerado após confirmação do Pix</span>
+        </div>
+      {% endif %}
+
+      <div class="rounded-md bg-surface-inverse px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-fg-inverse/75">Código</span>
+        <span class="font-mono text-mono-md tracking-wider text-brand-gold tabular-nums">{{ short_code }}</span>
+      </div>
+
+      <p class="text-body-sm text-fg-muted text-center">
+        Válido para 1 entrada • Apresente documento com foto (18+)
+      </p>
+
+      {% if status == "used" and used_at %}
+        <p class="text-body-sm font-bold text-center text-fg-muted">
+          Utilizado em {{ used_at }}
+        </p>
+      {% elif status == "paid" %}
+        {{ button("Enviar ingresso", variant="primary", icon_name="share", href=share_href, full_width=True) }}
+      {% endif %}
+    </div>
+  </article>
+{%- endmacro %}
+
+
+{% macro gate_result(settings, result="ok", short_code="SK-XXXX-XXXX", message=None, timestamp=None, action_label="Ler próximo ingresso", action_href="#") -%}
+  {% set presets = {
+    "ok": {
+      "bg": "bg-status-ok-bg border-status-ok-border",
+      "text": "text-status-ok",
+      "icon": "check_circle",
+      "title": "Entrada liberada",
+      "desc": "Ingresso validado agora. Confira documento com foto (18+)."
+    },
+    "used": {
+      "bg": "bg-status-warn-bg border-status-warn-border",
+      "text": "text-status-warn",
+      "icon": "warning",
+      "title": "Já utilizado",
+      "desc": "Este ingresso já foi registrado anteriormente."
+    },
+    "invalid": {
+      "bg": "bg-status-danger-bg border-status-danger-border",
+      "text": "text-status-danger",
+      "icon": "block",
+      "title": "Ingresso inválido",
+      "desc": "Código não encontrado, cancelado ou reembolsado."
+    }
+  } %}
+  {% set cfg = presets.get(result, presets["invalid"]) %}
+  <div class="rounded-lg border-2 p-5 text-center space-y-4 {{ cfg.bg }}">
+    <div class="flex flex-col items-center gap-2">
+      {{ crest(settings=settings, size="sm", variant="mark") }}
+      <span class="{{ cfg.text }} inline-flex">
+        {{ icon(cfg.icon, "text-5xl") }}
+      </span>
+      <h3 class="font-display text-2xl {{ cfg.text }}">{{ cfg.title }}</h3>
+      <p class="text-body-md text-fg">{{ message or cfg.desc }}</p>
+    </div>
+
+    <div class="rounded bg-surface/80 border border-line px-3 py-2 inline-flex items-center gap-2">
+      <span class="text-body-sm text-fg-muted">Código</span>
+      <span class="font-mono text-mono-md text-fg tabular-nums">{{ short_code }}</span>
+    </div>
+
+    {% if timestamp %}
+      <p class="font-mono text-mono-sm text-fg-muted">Registro: {{ timestamp }}</p>
+    {% endif %}
+
+    {{ button(action_label, variant="primary", size="gate", icon_name="qr_code_scanner", href=action_href, full_width=True) }}
+  </div>
+{%- endmacro %}
+
+
+{% macro field(name, label, type="text", value="", placeholder="", helper=None, error=None, required=False, autocomplete=None) -%}
+  {% set input_id = "field-" ~ name %}
+  <div class="space-y-1.5">
+    <label for="{{ input_id }}" class="block text-label-lg text-fg">
+      {{ label }}{% if required %}<span class="text-accent-fg ml-0.5">*</span>{% endif %}
+    </label>
+    <input
+      id="{{ input_id }}"
+      name="{{ name }}"
+      type="{{ type }}"
+      value="{{ value }}"
+      placeholder="{{ placeholder }}"
+      {% if required %}required{% endif %}
+      {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+      {% if error %}aria-invalid="true" aria-describedby="{{ input_id }}-error"{% elif helper %}aria-describedby="{{ input_id }}-help"{% endif %}
+      class="w-full rounded border bg-surface px-3.5 py-2.5 text-body-md text-fg placeholder:text-fg-muted/70 focus:outline-none focus:ring-2 focus:ring-accent {{ 'border-status-danger' if error else 'border-line-strong focus:border-accent' }}"
+    />
+    {% if error %}
+      <p id="{{ input_id }}-error" class="text-body-sm font-bold text-status-danger flex items-center gap-1">
+        {{ icon("error", "text-base") }}
+        <span>{{ error }}</span>
+      </p>
+    {% elif helper %}
+      <p id="{{ input_id }}-help" class="text-body-sm text-fg-muted">{{ helper }}</p>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+
+{% macro empty_state(title, description, icon_name="confirmation_number", action_label=None, action_href=None) -%}
+  <div class="rounded-lg border border-dashed border-line-strong bg-surface-low p-6 text-center space-y-3">
+    <div class="w-12 h-12 rounded-full bg-accent-soft text-accent-fg mx-auto flex items-center justify-center">
+      {{ icon(icon_name, "text-2xl") }}
+    </div>
+    <div class="space-y-1">
+      <h3 class="font-bold text-title-md text-fg">{{ title }}</h3>
+      <p class="text-body-sm text-fg-muted max-w-xs mx-auto">{{ description }}</p>
+    </div>
+    {% if action_label and action_href %}
+      <div class="pt-1">
+        {{ button(action_label, variant="secondary", href=action_href, size="sm") }}
+      </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+
+{% macro photo_placeholder(placeholder_key="{{foto_hero}}", aspect="aspect-[16/9]", caption=None, class="") -%}
+  <div class="rounded-lg border border-dashed border-line-strong bg-surface-elevated overflow-hidden flex flex-col items-center justify-center text-center p-4 gap-1.5 text-fg-muted {{ aspect }} {{ class }}">
+    {{ icon("image", "text-3xl text-accent-fg") }}
+    <span class="font-mono text-mono-sm text-fg">{{ placeholder_key }}</span>
+    {% if caption %}
+      <span class="text-body-sm text-fg-muted">{{ caption }}</span>
+    {% endif %}
+  </div>
+{%- endmacro %}

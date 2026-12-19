@@ -1,0 +1,96 @@
+{% import "components/macros.html" as ui %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ event_config.republic_name }} — {{ event_config.event_name }}{% endblock %}</title>
+  <meta name="description" content="{{ content.get('home', {}).get('subheadline', '') }}" />
+  <link rel="icon" type="image/svg+xml" href="/static/{{ settings.brand_favicon }}" />
+  <link rel="alternate icon" href="/static/brand/favicon.ico" />
+
+  {# Anti-flash theme script: respects localStorage("sk-theme") or system preference #}
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("sk-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.classList.add("dark");
+        } else {
+          document.documentElement.classList.remove("dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="/static/css/app.css" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="bg-bg text-fg font-body antialiased min-h-screen flex flex-col">
+  {{ ui.collar_stripe() }}
+
+  {% block header %}
+    {{ ui.header(
+      settings=settings,
+      republic_name=event_config.republic_name,
+      event_name=event_config.event_name,
+      show_dev_link=settings.is_dev
+    ) }}
+  {% endblock %}
+
+  <main class="flex-1 w-full {% block container_class %}max-w-lg mx-auto px-4 py-6{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block bottom_nav %}{% endblock %}
+
+  <footer class="mt-auto border-t border-line bg-surface-low">
+    <div class="max-w-4xl mx-auto px-4 py-6 text-center space-y-2">
+      <div class="flex items-center justify-center gap-2">
+        {{ ui.crest(settings=settings, size="sm", variant="mark") }}
+        <span class="font-display text-sm tracking-wide text-accent-fg uppercase">
+          {{ event_config.republic_name }}
+        </span>
+        {{ ui.brazil_flag() }}
+      </div>
+      <p class="text-body-sm text-fg-muted">
+        Proibido para menores de 18 anos. Apresente documento com foto na entrada. Beba com moderação.
+      </p>
+      <p class="text-mono-sm font-mono text-fg-muted">
+        {{ event_config.instagram }} · {{ event_config.support_contact }}
+      </p>
+    </div>
+    {{ ui.collar_stripe(thin=True) }}
+  </footer>
+
+  <script>
+    (function () {
+      function updateThemeButtons() {
+        var isDark = document.documentElement.classList.contains("dark");
+        document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+          btn.setAttribute("title", isDark ? "Mudar para tema claro" : "Mudar para tema escuro");
+          var label = btn.querySelector("[data-theme-label]");
+          if (label) label.textContent = isDark ? "Claro" : "Escuro";
+        });
+      }
+
+      document.addEventListener("click", function (ev) {
+        var btn = ev.target.closest("[data-theme-toggle]");
+        if (!btn) return;
+        var root = document.documentElement;
+        var nextDark = !root.classList.contains("dark");
+        root.classList.toggle("dark", nextDark);
+        try {
+          localStorage.setItem("sk-theme", nextDark ? "dark" : "light");
+        } catch (e) {}
+        updateThemeButtons();
+      });
+
+      updateThemeButtons();
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

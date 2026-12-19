@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block content %}
+  <div class="space-y-6">
+    {% call ui.card(variant="featured", class="text-center") %}
+      {{ ui.collar_stripe() }}
+      <div class="p-6 space-y-4">
+        <div class="flex justify-center">
+          <img
+            src="/static/{{ settings.brand_logo_dark }}"
+            alt="Brasão República Só Kanelas"
+            class="w-36 h-36 object-contain"
+          />
+        </div>
+        <div class="space-y-1">
+          <p class="font-mono text-mono-sm uppercase tracking-widest text-brand-gold">
+            {{ content.get("home", {}).get("eyebrow", "") }}
+          </p>
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-white">
+            {{ event_config.event_name }}
+          </h1>
+          <p class="text-body-md text-white/80 max-w-sm mx-auto">
+            {{ content.get("home", {}).get("subheadline", "") }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-left pt-2">
+          <div class="rounded bg-white/10 px-3 py-2">
+            <span class="block text-[11px] uppercase tracking-wider text-white/70">Data</span>
+            <span class="font-mono text-mono-sm text-white">{{ event_config.event_date }}</span>
+          </div>
+          <div class="rounded bg-white/10 px-3 py-2">
+            <span class="block text-[11px] uppercase tracking-wider text-white/70">Ingresso</span>
+            <span class="font-mono text-mono-sm text-brand-gold tabular-nums">{{ event_config.price_label }}</span>
+          </div>
+        </div>
+      </div>
+    {% endcall %}
+
+    {% call ui.card(variant="subtle", class="p-5 space-y-3") %}
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-bold text-title-md text-fg">Fundação concluída</h2>
+        {{ ui.badge("Fase 1", "accent") }}
+      </div>
+      <p class="text-body-sm text-fg-muted">
+        Base FastAPI, banco SQLAlchemy/Alembic (9 tabelas), Tailwind compilado, brasão vetorizado e biblioteca de componentes ativos. A Home completa será implementada na Fase 3.
+      </p>
+      <div class="grid grid-cols-2 gap-2 text-body-sm">
+        <div class="rounded bg-surface border border-line px-3 py-2">
+          <span class="block text-[11px] uppercase text-fg-muted">Local</span>
+          <span class="font-mono text-mono-sm text-fg">{{ event_config.venue }}</span>
+        </div>
+        <div class="rounded bg-surface border border-line px-3 py-2">
+          <span class="block text-[11px] uppercase text-fg-muted">Horário</span>
+          <span class="font-mono text-mono-sm text-fg">{{ event_config.start_time }}</span>
+        </div>
+      </div>
+      {% if settings.is_dev %}
+        <div class="pt-1">
+          {{ ui.button("Abrir guia visual /_estilo", variant="primary", icon_name="arrow_forward", href="/_estilo", full_width=True) }}
+        </div>
+      {% endif %}
+    {% endcall %}
+
+    {{ ui.photo_placeholder(content.get("photos", {}).get("hero", "{{foto_hero}}"), caption="Foto principal do evento (a definir)") }}
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="home") }}
+{% endblock %}
