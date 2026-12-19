@@ -82,3 +82,21 @@ def test_no_forbidden_teal_colors_in_app() -> None:
                 offenders.append(f"{path}: {hex_color}")
 
     assert not offenders, f"Forbidden teal hex colors found: {offenders}"
+
+
+def test_compiled_css_and_icons_have_explicit_dimensions() -> None:
+    root = Path(__file__).resolve().parents[1]
+    css_path = root / "app" / "static" / "css" / "app.css"
+    error_svg_path = root / "app" / "templates" / "icons" / "error.svg"
+
+    css_text = css_path.read_text(encoding="utf-8")
+    assert ".sk-icon" in css_text
+
+    error_svg = error_svg_path.read_text(encoding="utf-8")
+    assert 'width="1em"' in error_svg
+    assert 'height="1em"' in error_svg
+
+    with TestClient(app) as client:
+        res = client.get("/")
+    assert res.status_code == 200
+    assert 'width="1em" height="1em"' in res.text
