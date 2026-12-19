@@ -7,9 +7,11 @@ const root = path.resolve(__dirname, "..");
 
 const fontsOut = path.join(root, "app", "static", "fonts");
 const iconsOut = path.join(root, "app", "templates", "icons");
+const jsOut = path.join(root, "app", "static", "js");
 
 fs.mkdirSync(fontsOut, { recursive: true });
 fs.mkdirSync(iconsOut, { recursive: true });
+fs.mkdirSync(jsOut, { recursive: true });
 
 const fonts = [
   ["@fontsource/alfa-slab-one/files/alfa-slab-one-latin-400-normal.woff2", "alfa-slab-one-latin-400.woff2"],
@@ -92,6 +94,9 @@ const iconNames = [
   "cancel",
   "currency_exchange",
   "link",
+  "cameraswitch",
+  "keyboard",
+  "backspace",
 ];
 
 const iconSrcDir = path.join(root, "node_modules", "@material-symbols", "svg-400", "outlined");
@@ -113,4 +118,21 @@ for (const name of iconNames) {
   copiedIcons += 1;
 }
 
-console.log(`copied ${copiedFonts} font files and ${copiedIcons} icons`);
+// Copy local browser libraries required without external CDN.
+const jsLibs = [
+  ["html5-qrcode/html5-qrcode.min.js", "html5-qrcode.min.js"],
+];
+
+let copiedJs = 0;
+for (const [relSrc, destName] of jsLibs) {
+  const src = path.join(root, "node_modules", relSrc);
+  const dest = path.join(jsOut, destName);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, dest);
+    copiedJs += 1;
+  } else {
+    console.warn(`js lib missing: ${relSrc}`);
+  }
+}
+
+console.log(`copied ${copiedFonts} font files, ${copiedIcons} icons, and ${copiedJs} js libs`);
