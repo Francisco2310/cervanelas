@@ -7,7 +7,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import ContentEntry, EventConfig
+from app.services.security import hash_password
 
 DEFAULT_CONTENT_ENTRIES: dict[str, dict[str, Any]] = {
     "home": {
@@ -112,6 +114,12 @@ def ensure_seed_data(session: Session) -> EventConfig:
             merged = dict(existing.value)
             if _merge_missing_keys(merged, value):
                 existing.value = merged
+
+    settings = get_settings()
+    initial_pin = settings.staff_initial_pin.strip()
+    if not config.pin_hash and initial_pin:
+        if settings.app_env != "prod" or initial_pin != "123456":
+            config.pin_hash = hash_password(initial_pin)
 
     session.commit()
     return config

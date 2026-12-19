@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     terms_version: str = "1.0"
     password_reset_ttl_minutes: int = 60  # 1 hour (RF04)
 
+    # Staff gate session settings (D11, RF22)
+    staff_cookie_name: str = "sk_staff"
+    staff_initial_pin: str = "123456"
+
     # Email provider settings (console allowed only in dev/test)
     email_provider: Literal["console", "smtp", "resend"] = "console"
     email_from: str = "República Só Kanelas <nao-responda@localhost>"

@@ -15,7 +15,11 @@ from app.config import get_settings
 from app.db import Base, get_db
 from app.main import app
 from app.seed import ensure_seed_data
-from app.services.rate_limit import login_rate_limiter, password_reset_rate_limiter
+from app.services.rate_limit import (
+    login_rate_limiter,
+    password_reset_rate_limiter,
+    staff_pin_rate_limiter,
+)
 
 CSRF_RE = re.compile(r'name="csrf_token"\s+value="([^"]+)"')
 
@@ -54,6 +58,7 @@ def client(
     get_settings.cache_clear()
     login_rate_limiter.reset()
     password_reset_rate_limiter.reset()
+    staff_pin_rate_limiter.reset()
 
     def _override_get_db() -> Generator[Session, None, None]:
         db = db_session_factory()
@@ -70,4 +75,5 @@ def client(
         app.dependency_overrides.clear()
         login_rate_limiter.reset()
         password_reset_rate_limiter.reset()
+        staff_pin_rate_limiter.reset()
         get_settings.cache_clear()
