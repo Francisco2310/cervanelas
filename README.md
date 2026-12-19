@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 1 — Fundação e sistema visual (aprovada).
+> **Status atual:** Fase 2 — Contas e páginas legais (em revisão).
 
 ## Requisitos
 
@@ -42,12 +42,37 @@ npm.cmd run build
 .\.venv\Scripts\uvicorn.exe app.main:app --reload
 ```
 
-Rotas disponíveis na Fase 1:
+Rotas disponíveis:
 
-- `http://localhost:8000/` — Página mínima de fundação (usa layout base, brasão e placeholders do banco).
+- `http://localhost:8000/` — Página inicial (exibe resumo de ingressos ativos quando autenticado).
 - `http://localhost:8000/health` — Status da aplicação em JSON.
+- `http://localhost:8000/criar-conta` — Cadastro de cliente (CPF, nascimento 18+, senha e aceite dos termos).
+- `http://localhost:8000/entrar` — Login com e-mail e senha (rate limit 5 falhas / 5 min).
+- `http://localhost:8000/sair` — Encerramento de sessão (`POST` com CSRF).
+- `http://localhost:8000/conta` — Dados do usuário (CPF mascarado) e contagem de ingressos ativos.
+- `http://localhost:8000/recuperar-senha` — Solicitação de link de redefinição (rate limit 3 / 10 min).
+- `http://localhost:8000/verifique-email` — Confirmação neutra pós-solicitação.
+- `http://localhost:8000/redefinir-senha/{token}` — Definição de nova senha (token de uso único, expira em 1 h).
+- `http://localhost:8000/senha-alterada` — Confirmação de senha redefinida.
+- `http://localhost:8000/termos` — Termos de Uso (Markdown com placeholders dinâmicos).
+- `http://localhost:8000/privacidade` — Política de Privacidade / LGPD (Markdown com placeholders dinâmicos).
+- `http://localhost:8000/reembolso` — Política de Cancelamento e Reembolso (Markdown com placeholders dinâmicos).
 - `http://localhost:8000/_estilo` — Guia visual completo (somente com `APP_ENV=dev`; retorna `404` fora de `dev`).
 - `http://localhost:8000/_estilo/qr-preview.png` — Prévia do QR code com o brasão no centro (`?color=burgundy` ou `?color=charcoal`, somente em `dev`).
+
+### Variáveis de ambiente da Fase 2
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `SESSION_COOKIE_NAME` | `sk_session` | Nome do cookie assinado de sessão (`HttpOnly`, `SameSite=Lax`) |
+| `SESSION_MAX_AGE_SECONDS` | `1209600` | Validade da sessão (14 dias) |
+| `CSRF_COOKIE_NAME` | `sk_csrf` | Nome do cookie de proteção CSRF |
+| `TERMS_VERSION` | `1.0` | Versão dos termos gravada no usuário no cadastro |
+| `PASSWORD_RESET_TTL_MINUTES` | `60` | Expiração do link de recuperação de senha (1 h) |
+| `EMAIL_PROVIDER` | `console` | `console` (somente `dev`/`test`), `smtp` (Gmail) ou `resend` |
+| `EMAIL_FROM` | `República Só Kanelas <nao-responda@localhost>` | Remetente dos e-mails transacionais |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_USE_TLS` | `smtp.gmail.com` / `587` / vazio / vazio / `true` | Configuração SMTP real |
+| `RESEND_API_KEY` | vazio | Chave da API Resend quando `EMAIL_PROVIDER=resend` |
 
 ## Como rodar os testes
 
