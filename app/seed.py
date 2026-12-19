@@ -17,9 +17,38 @@ DEFAULT_CONTENT_ENTRIES: dict[str, dict[str, Any]] = {
         "cta_label": "Comprar ingresso",
         "notice_age": "Proibido para menores de 18 anos. Apresente documento com foto.",
         "notice_drink": "Beba com moderação.",
+        "ticket_section_eyebrow": "Garanta seu lugar",
+        "ticket_section_title": "Seu Ingresso",
+        "ticket_card_title": "Ingresso Individual",
+        "ticket_card_description": "Acesso ao evento com QR code ao portador. Válido para 1 entrada mediante documento com foto (18+).",
+        "ticket_fee_badge": "Taxa zero no Pix",
+        "sales_closed_title": "Vendas encerradas",
+        "sales_closed_description": "O prazo online para compra de ingressos deste evento foi encerrado.",
+        "highlights_eyebrow": "A festa",
+        "highlights_title": "Line-up & Experiência",
+        "highlights": [
+            {
+                "title": "Palco principal",
+                "description": "Atrações e horários em {{lineup}}.",
+                "photo": "{{foto_palco}}",
+                "caption": "Foto do palco (a definir)",
+                "icon": "music_note",
+            },
+            {
+                "title": "Estrutura & Bar",
+                "description": "Ambiente preparado para curtir a noite toda com segurança e energia universitária.",
+                "photo": "{{foto_bar}}",
+                "caption": "Foto do bar (a definir)",
+                "icon": "local_bar",
+            },
+        ],
     },
     "lineup": {
+        "title": "Line-up",
+        "subtitle": "Confira a programação oficial e prepare-se para a festa.",
         "placeholder": "{{lineup}}",
+        "empty_title": "Atrações em breve",
+        "empty_description": "A programação completa e os horários oficiais serão divulgados em breve.",
         "items": [],
     },
     "photos": {
@@ -31,6 +60,19 @@ DEFAULT_CONTENT_ENTRIES: dict[str, dict[str, Any]] = {
         "logo": "{{logo}}",
     },
 }
+
+
+def _merge_missing_keys(target: dict[str, Any], defaults: dict[str, Any]) -> bool:
+    """Recursively insert keys present in defaults but missing in target."""
+    changed = False
+    for k, v in defaults.items():
+        if k not in target:
+            target[k] = v
+            changed = True
+        elif isinstance(target[k], dict) and isinstance(v, dict):
+            if _merge_missing_keys(target[k], v):
+                changed = True
+    return changed
 
 
 def ensure_seed_data(session: Session) -> EventConfig:
@@ -63,8 +105,13 @@ def ensure_seed_data(session: Session) -> EventConfig:
         session.add(config)
 
     for key, value in DEFAULT_CONTENT_ENTRIES.items():
-        if session.get(ContentEntry, key) is None:
-            session.add(ContentEntry(key=key, value=value))
+        existing = session.get(ContentEntry, key)
+        if existing is None:
+            session.add(ContentEntry(key=key, value=dict(value)))
+        elif isinstance(existing.value, dict):
+            merged = dict(existing.value)
+            if _merge_missing_keys(merged, value):
+                existing.value = merged
 
     session.commit()
     return config

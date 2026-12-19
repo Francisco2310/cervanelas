@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     resend_api_key: str = ""
 
+    # Payment provider settings (fake allowed only in dev/test)
+    payment_provider: Literal["fake", "mercadopago"] = "fake"
+    webhook_secret: str = "dev-webhook-secret-troque"
+
     # Brand asset paths relative to app/static/
     brand_logo_light: str = "brand/brasao-claro.svg"
     brand_logo_dark: str = "brand/brasao-escuro.svg"
