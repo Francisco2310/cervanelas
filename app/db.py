@@ -31,7 +31,7 @@ def _ensure_sqlite_dir(database_url: str) -> None:
 def create_db_engine(database_url: str | None = None) -> Engine:
     url = database_url or get_settings().database_url
     _ensure_sqlite_dir(url)
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+    connect_args = {"check_same_thread": False, "timeout": 30} if url.startswith("sqlite") else {}
     return create_engine(url, connect_args=connect_args, future=True)
 
 
