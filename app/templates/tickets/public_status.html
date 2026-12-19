@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Status do ingresso — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex flex-col items-center text-center gap-2">
+      {{ ui.crest(settings=settings, size="md", variant="mark") }}
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+        Verificação Pública
+      </p>
+    </div>
+
+    {% if ticket.status == "paid" %}
+      <article class="rounded-lg border-2 border-status-ok-border bg-surface overflow-hidden">
+        {{ ui.collar_stripe(thin=True) }}
+        <div class="p-5 flex flex-col items-center text-center space-y-4">
+          <div class="w-16 h-16 rounded-full bg-status-ok-bg border border-status-ok-border flex items-center justify-center text-status-ok">
+            {{ ui.icon("verified", "text-4xl") }}
+          </div>
+
+          <div class="space-y-1">
+            {{ ui.badge("Ingresso Válido", "ok") }}
+            <h1 class="font-display text-display-lg-mobile text-fg pt-1">{{ event_config.event_name }}</h1>
+            <p class="text-body-sm text-fg-muted">
+              {{ event_config.event_date }} • {{ event_config.start_time }} • {{ event_config.venue }}
+            </p>
+          </div>
+
+          <div class="bg-white rounded-md p-3 border border-line flex items-center justify-center">
+            <img
+              src="{{ qr_url }}"
+              alt="QR code do ingresso {{ ticket.short_code }}"
+              class="w-56 h-56 object-contain"
+              loading="eager"
+            />
+          </div>
+
+          <div class="w-full rounded-md bg-surface-inverse px-4 py-3 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-fg-inverse/75">Código</span>
+            <span class="font-mono text-mono-md tracking-widest text-brand-gold tabular-nums">{{ ticket.short_code }}</span>
+          </div>
+
+          <p class="text-body-sm font-bold text-fg">
+            Válido para 1 entrada • Apresente documento com foto (18+)
+          </p>
+
+          {{ ui.button(
+            "Baixar QR Code",
+            variant="secondary",
+            icon_name="download",
+            href=qr_url ~ "?download=1",
+            full_width=True
+          ) }}
+
+          <p class="text-body-sm text-fg-muted">
+            Consulta pública somente leitura. A liberação de entrada é feita exclusivamente pela equipe na portaria.
+          </p>
+        </div>
+      </article>
+    {% elif ticket.status == "used" %}
+      <article class="rounded-lg border-2 border-status-warn-border bg-surface overflow-hidden">
+        {{ ui.collar_stripe(thin=True) }}
+        <div class="p-5 flex flex-col items-center text-center space-y-4">
+          <div class="w-16 h-16 rounded-full bg-status-warn-bg border border-status-warn-border flex items-center justify-center text-status-warn">
+            {{ ui.icon("check_circle", "text-4xl") }}
+          </div>
+
+          <div class="space-y-1">
+            {{ ui.badge("Ingresso Utilizado", "neutral") }}
+            <h1 class="font-display text-display-lg-mobile text-fg pt-1">{{ event_config.event_name }}</h1>
+            <p class="text-body-sm text-fg-muted">
+              {{ event_config.event_date }} • {{ event_config.start_time }} • {{ event_config.venue }}
+            </p>
+          </div>
+
+          <div class="w-full rounded-md bg-status-warn-bg border border-status-warn-border px-4 py-3 space-y-0.5">
+            <p class="text-title-md text-fg">
+              {% if used_at_brt %}
+                Utilizado em {{ used_at_brt }}
+              {% else %}
+                Este ingresso já foi utilizado
+              {% endif %}
+            </p>
+            <p class="text-body-sm text-fg-muted">
+              Este ingresso já foi validado na portaria e não permite nova entrada.
+            </p>
+          </div>
+
+          <div class="w-full rounded-md bg-surface-inverse px-4 py-3 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-fg-inverse/75">Código</span>
+            <span class="font-mono text-mono-md tracking-widest text-brand-gold tabular-nums">{{ ticket.short_code }}</span>
+          </div>
+
+          <p class="text-body-sm text-fg-muted">
+            Consulta pública somente leitura.
+          </p>
+        </div>
+      </article>
+    {% else %}
+      <article class="rounded-lg border-2 border-status-danger-border bg-surface overflow-hidden">
+        {{ ui.collar_stripe(thin=True) }}
+        <div class="p-5 flex flex-col items-center text-center space-y-4">
+          <div class="w-16 h-16 rounded-full bg-status-danger-bg border border-status-danger-border flex items-center justify-center text-status-danger">
+            {{ ui.icon("cancel", "text-4xl") }}
+          </div>
+
+          <div class="space-y-1">
+            {{ ui.badge("Ingresso Inválido ou Cancelado", "danger") }}
+            <h1 class="font-display text-display-lg-mobile text-fg pt-1">{{ event_config.event_name }}</h1>
+          </div>
+
+          <div class="w-full rounded-md bg-status-danger-bg border border-status-danger-border px-4 py-3 space-y-0.5">
+            <p class="text-title-md text-status-danger">QR Code desativado</p>
+            <p class="text-body-sm text-fg-muted">
+              {% if ticket.status == "refunded" %}
+                Este ingresso foi cancelado e reembolsado. Ele não é mais válido para entrada.
+              {% elif ticket.status == "expired" %}
+                O prazo de pagamento deste ingresso expirou antes da confirmação.
+              {% else %}
+                Este ingresso ainda não teve o pagamento confirmado e não está ativo.
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="w-full rounded-md bg-surface-inverse px-4 py-3 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-fg-inverse/75">Código</span>
+            <span class="font-mono text-mono-md tracking-widest text-brand-gold tabular-nums">{{ ticket.short_code }}</span>
+          </div>
+
+          <p class="text-body-sm text-fg-muted">
+            Em caso de dúvidas, entre em contato com {{ event_config.support_contact }}.
+          </p>
+        </div>
+      </article>
+    {% endif %}
+  </div>
+{% endblock %}

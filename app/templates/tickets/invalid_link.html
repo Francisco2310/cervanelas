@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Link inválido — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex flex-col items-center text-center gap-2">
+      {{ ui.crest(settings=settings, size="md", variant="mark") }}
+      {{ ui.badge("Erro 404", "danger") }}
+    </div>
+
+    {% call ui.card(class="overflow-hidden border-status-danger-border") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-6 flex flex-col items-center text-center space-y-4">
+        <div class="w-16 h-16 rounded-full bg-status-danger-bg border border-status-danger-border flex items-center justify-center text-status-danger">
+          {{ ui.icon("block", "text-4xl") }}
+        </div>
+        <div class="space-y-1.5">
+          <h1 class="font-display text-display-lg-mobile text-fg">Link inválido</h1>
+          <p class="text-body-md text-fg-muted">
+            Não encontramos nenhum ingresso ativo ou histórico para este endereço.
+          </p>
+          <p class="text-body-sm text-fg-muted">
+            Confira se você copiou o link completo do QR code. O código curto (<span class="font-mono">SK-XXXX-XXXX</span>) não abre o status público.
+          </p>
+        </div>
+        <div class="w-full pt-1 space-y-2">
+          {{ ui.button("Ir para a página inicial", variant="primary", href="/", icon_name="home", full_width=True) }}
+          {{ ui.button("Ver meus ingressos", variant="secondary", href="/meus-ingressos", icon_name="confirmation_number", full_width=True) }}
+        </div>
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}

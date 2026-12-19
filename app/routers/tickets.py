@@ -159,3 +159,21 @@ def my_tickets_page(
     ctx["expired_orders"] = expired_orders
     ctx["sales_open"] = is_sales_open(ctx["event_config"])
     return render_page(request, "tickets/my_tickets.html", ctx)
+
+
+@router.get("/t/{token}", response_class=HTMLResponse)
+def public_ticket_status_page(
+    token: str,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Read-only public status page for a ticket bearer (RF20, RF21)."""
+    ctx = build_base_context(request, db)
+    ticket = get_ticket_by_token(db, token)
+    if ticket is None:
+        return render_page(request, "tickets/invalid_link.html", ctx, status_code=404)
+
+    ctx["ticket"] = ticket
+    ctx["used_at_brt"] = format_brt_datetime(ticket.used_at)
+    ctx["qr_url"] = f"/t/{ticket.token}/qr.png" if ticket.status == "paid" else None
+    return render_page(request, "tickets/public_status.html", ctx)
