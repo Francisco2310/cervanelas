@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 3 — Site público e compra (Pix simulado) (em revisão).
+> **Status atual:** Fase 4 — Ingressos e QR code (em revisão).
 
 ## Requisitos
 
@@ -51,7 +51,9 @@ Rotas disponíveis:
 - `http://localhost:8000/pagamento/{order_id}/status` — Endpoint JSON de polling/reconciliação do pedido.
 - `http://localhost:8000/pagamento/{order_id}/confirmado` — Confirmação de pagamento (redireciona se ainda `pending`/`expired`).
 - `http://localhost:8000/pagamento/{order_id}/expirado` — Estado de Pix expirado com opção de gerar novo Pix para a mesma quantidade.
-- `http://localhost:8000/meus-ingressos` — Pedidos pendentes ("Aguardando pagamento") e resumo de ingressos comprados.
+- `http://localhost:8000/meus-ingressos` — Lista unificada (carrossel de QR codes ativos, pedidos pendentes, histórico de utilizados/reembolsados/expirados e estado sem ingresso).
+- `http://localhost:8000/t/{token}` — Status público somente leitura do ingresso (`Válido` com QR + download, `Utilizado` com data/hora em UTC-3, `Inválido/Cancelado`, ou `404` amigável).
+- `http://localhost:8000/t/{token}/qr.png` — QR code PNG com brasão centralizado (correção H, cacheado com `ETag`/`304`, `?download=1`, apenas para ingressos `paid`).
 - `http://localhost:8000/webhooks/pagamentos` — Webhook assinado (HMAC-SHA256 no simulador) e idempotente.
 - `http://localhost:8000/health` — Status da aplicação em JSON.
 - `http://localhost:8000/criar-conta` — Cadastro de cliente (CPF, nascimento 18+, senha e aceite dos termos).
@@ -93,6 +95,19 @@ Com `APP_ENV=dev` e `PAYMENT_PROVIDER=fake`:
 3. Clique em **Gerar código Pix** para abrir `/pagamento/{order_id}`.
 4. No card **Simulador Pix (somente APP_ENV=dev)**, use **Simular pagamento aprovado** ou **Simular Pix expirado**. Ambos assinam o payload com `WEBHOOK_SECRET` e passam pelo mesmo fluxo de verificação e idempotência do webhook.
 5. Fora de `APP_ENV=dev`, o `FakePixProvider` é bloqueado com `RuntimeError` e a rota `/_dev/pagamentos/{id}/simular` retorna `404`.
+
+## Testar QR code no celular pela rede Wi-Fi local
+
+Para abrir os ingressos e testar a leitura do QR code em 2 celulares diferentes na mesma rede Wi-Fi:
+
+1. Inicie o servidor acessível na rede local:
+
+```powershell
+.\.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8000
+```
+
+2. Descubra o IP da sua máquina (`ipconfig`) e abra no celular `http://<SEU_IP>:8000`.
+3. Em modo `APP_ENV=dev`, quando `BASE_URL` aponta para `localhost`/`127.0.0.1`, os QR codes e links de compartilhamento gerados pela requisição via IP local usam automaticamente o mesmo IP da rede.
 
 ## Como rodar os testes
 
