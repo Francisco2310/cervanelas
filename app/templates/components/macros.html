@@ -71,7 +71,7 @@
 {%- endmacro %}
 
 
-{% macro header(settings, republic_name, event_name, show_dev_link=False) -%}
+{% macro header(settings, republic_name, event_name, show_dev_link=False, current_user=None, active_tickets_count=0) -%}
   <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line">
     <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
       <a href="/" class="flex items-center gap-2.5 min-w-0 group">
@@ -93,7 +93,29 @@
             <span>/_estilo</span>
           </a>
         {% endif %}
-        {{ theme_toggle() }}
+        {% if current_user %}
+          <a
+            href="/conta"
+            class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-low px-3 py-1.5 text-label-sm text-fg hover:border-accent hover:text-accent-fg transition-colors"
+            aria-label="Minha conta"
+          >
+            {{ icon("person", "text-base text-accent-fg") }}
+            <span class="max-w-[96px] truncate">{{ current_user.name.split(' ')[0] if current_user.name else 'Conta' }}</span>
+            {% if active_tickets_count and active_tickets_count > 0 %}
+              <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-on-accent font-mono text-[10px] leading-none tabular-nums">
+                {{ active_tickets_count }}
+              </span>
+            {% endif %}
+          </a>
+        {% else %}
+          <a
+            href="/entrar"
+            class="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent text-on-accent px-3 py-1.5 text-label-sm hover:bg-accent-hover transition-colors"
+          >
+            <span>Entrar</span>
+          </a>
+        {% endif %}
+        {{ theme_toggle(compact=True) }}
       </div>
     </div>
   </header>
@@ -105,7 +127,7 @@
     {"id": "home", "label": "Início", "href": "/", "icon": "home"},
     {"id": "lineup", "label": "Line-up", "href": "/#lineup", "icon": "music_note"},
     {"id": "tickets", "label": "Ingressos", "href": "/#ingressos", "icon": "confirmation_number"},
-    {"id": "account", "label": "Conta", "href": "/#conta", "icon": "person"}
+    {"id": "account", "label": "Conta", "href": "/conta", "icon": "person"}
   ] %}
   <nav class="sticky bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur" aria-label="Navegação principal">
     <ul class="max-w-lg mx-auto grid grid-cols-4 h-16">
@@ -323,6 +345,59 @@
       </p>
     {% elif helper %}
       <p id="{{ input_id }}-help" class="text-body-sm text-fg-muted">{{ helper }}</p>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+
+{% macro csrf_input(csrf_token) -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+{%- endmacro %}
+
+
+{% macro alert(message, tone="danger", title=None, class="") -%}
+  {% set tones = {
+    "danger": {"box": "bg-status-danger-bg border-status-danger-border text-status-danger", "icon": "error"},
+    "ok": {"box": "bg-status-ok-bg border-status-ok-border text-status-ok", "icon": "check_circle"},
+    "warn": {"box": "bg-status-warn-bg border-status-warn-border text-status-warn", "icon": "warning"},
+    "info": {"box": "bg-accent-soft border-accent/30 text-accent-fg", "icon": "info"}
+  } %}
+  {% set cfg = tones.get(tone, tones["info"]) %}
+  <div role="alert" class="rounded-md border px-3.5 py-3 flex items-start gap-2.5 text-body-sm {{ cfg.box }} {{ class }}">
+    {{ icon(cfg.icon, "text-lg mt-0.5") }}
+    <div class="space-y-0.5 min-w-0">
+      {% if title %}
+        <p class="font-bold text-fg">{{ title }}</p>
+      {% endif %}
+      <p class="text-fg">{{ message }}</p>
+    </div>
+  </div>
+{%- endmacro %}
+
+
+{% macro checkbox_field(name, checked=False, error=None, required=False, value="1") -%}
+  {% set input_id = "field-" ~ name %}
+  <div class="space-y-1.5">
+    <label for="{{ input_id }}" class="flex items-start gap-2.5 cursor-pointer select-none">
+      <input
+        id="{{ input_id }}"
+        name="{{ name }}"
+        type="checkbox"
+        value="{{ value }}"
+        {% if checked %}checked{% endif %}
+        {% if required %}required{% endif %}
+        {% if error %}aria-invalid="true" aria-describedby="{{ input_id }}-error"{% endif %}
+        class="mt-0.5 h-4 w-4 shrink-0 rounded border {{ 'border-status-danger' if error else 'border-line-strong' }} accent-accent focus:ring-2 focus:ring-accent"
+      />
+      <span class="text-body-sm text-fg leading-snug">
+        {{ caller() }}
+      </span>
+    </label>
+    {% if error %}
+      <p id="{{ input_id }}-error" class="text-body-sm font-bold text-status-danger flex items-center gap-1">
+        {{ icon("error", "text-base") }}
+        <span>{{ error }}</span>
+      </p>
     {% endif %}
   </div>
 {%- endmacro %}

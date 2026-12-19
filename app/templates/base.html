@@ -35,7 +35,9 @@
       settings=settings,
       republic_name=event_config.republic_name,
       event_name=event_config.event_name,
-      show_dev_link=settings.is_dev
+      show_dev_link=settings.is_dev,
+      current_user=current_user,
+      active_tickets_count=active_tickets_count
     ) }}
   {% endblock %}
 
@@ -57,6 +59,11 @@
       <p class="text-body-sm text-fg-muted">
         Proibido para menores de 18 anos. Apresente documento com foto na entrada. Beba com moderação.
       </p>
+      <nav class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-body-sm" aria-label="Links legais">
+        <a href="/termos" class="text-fg-muted hover:text-accent-fg hover:underline transition-colors">Termos de Uso</a>
+        <a href="/privacidade" class="text-fg-muted hover:text-accent-fg hover:underline transition-colors">Privacidade</a>
+        <a href="/reembolso" class="text-fg-muted hover:text-accent-fg hover:underline transition-colors">Política de Reembolso</a>
+      </nav>
       <p class="text-mono-sm font-mono text-fg-muted">
         {{ event_config.instagram }} · {{ event_config.support_contact }}
       </p>

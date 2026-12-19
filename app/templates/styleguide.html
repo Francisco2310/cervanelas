@@ -258,8 +258,18 @@
         {% call ui.card(class="p-5 space-y-4") %}
           {{ ui.field("demo_email", "E-mail", type="email", placeholder="voce@exemplo.com", helper="Usado para login e recuperação de senha.", required=True) }}
           {{ ui.field("demo_cpf", "CPF", value="123.456.789-00", error="CPF inválido. Confira os dígitos.", required=True) }}
+          {% call ui.checkbox_field("demo_terms", checked=True, required=True) %}
+            Li e aceito os <a href="/termos" class="text-accent-fg underline">Termos de Uso</a> e a <a href="/privacidade" class="text-accent-fg underline">Privacidade</a>.
+          {% endcall %}
+          {% call ui.checkbox_field("demo_terms_err", checked=False, error="Você precisa aceitar os termos para continuar.", required=True) %}
+            Exemplo de checkbox obrigatório com erro.
+          {% endcall %}
         {% endcall %}
         <div class="space-y-4">
+          {{ ui.alert("E-mail ou senha incorretos.", tone="danger") }}
+          {{ ui.alert("Senha atualizada com sucesso.", tone="ok", title="Tudo certo!") }}
+          {{ ui.alert("Muitas tentativas seguidas. Aguarde alguns minutos.", tone="warn") }}
+          {{ ui.alert("O link expira em 1 hora e pode ser usado apenas uma vez.", tone="info") }}
           {{ ui.empty_state(
             title="Você ainda não tem ingressos",
             description="Quando você comprar, seus QR codes aparecem aqui.",

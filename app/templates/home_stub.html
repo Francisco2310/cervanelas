@@ -38,6 +38,29 @@
       </div>
     {% endcall %}
 
+    {% if current_user %}
+      {% call ui.card(class="p-4 flex items-center justify-between gap-3") %}
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-full bg-accent-soft text-accent-fg flex items-center justify-center shrink-0">
+            {{ ui.icon("confirmation_number", "text-xl") }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-body-sm text-fg-muted truncate">Conectado como <strong class="text-fg">{{ current_user.name }}</strong></p>
+            <p class="text-title-md text-fg">
+              {% if active_tickets_count == 1 %}
+                Você tem 1 ingresso ativo
+              {% elif active_tickets_count > 1 %}
+                Você tem {{ active_tickets_count }} ingressos ativos
+              {% else %}
+                Você ainda não tem ingressos ativos
+              {% endif %}
+            </p>
+          </div>
+        </div>
+        {{ ui.button("Conta", variant="secondary", size="sm", href="/conta") }}
+      {% endcall %}
+    {% endif %}
+
     {% call ui.card(variant="subtle", class="p-5 space-y-3") %}
       <div class="flex items-center justify-between gap-2">
         <h2 class="font-bold text-title-md text-fg">Fundação concluída</h2>
