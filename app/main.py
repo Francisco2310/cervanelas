@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import STATIC_DIR, get_settings
 from app.db import Base, SessionLocal, engine, get_db
 from app.routers.auth import router as auth_router
+from app.routers.checkout import router as checkout_router
 from app.routers.legal import router as legal_router
 from app.seed import ensure_seed_data
 from app.services.orders import is_sales_open
@@ -38,6 +39,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(legal_router)
 app.include_router(auth_router)
+app.include_router(checkout_router)
 
 
 @app.get("/health")
