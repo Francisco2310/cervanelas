@@ -8,14 +8,13 @@
     {% call ui.card(class="overflow-hidden") %}
       {{ ui.collar_stripe(thin=True) }}
       <div class="p-6 text-center space-y-4">
-        <div class="flex flex-col items-center gap-2">
-          {{ ui.crest(settings=settings, size="md", variant="mark") }}
+        <div class="flex flex-col items-center gap-3">
+          <div class="w-16 h-16 rounded-full bg-accent-soft text-accent-fg flex items-center justify-center">
+            {{ ui.icon(error_icon | default("error"), "text-3xl") }}
+          </div>
           <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg tabular-nums">
             ERRO {{ status_code }}
           </p>
-          <div class="w-12 h-12 rounded-full bg-accent-soft text-accent-fg flex items-center justify-center">
-            {{ ui.icon(error_icon | default("error"), "text-2xl") }}
-          </div>
           <h1 class="font-display text-2xl text-fg">{{ error_title }}</h1>
           <p class="text-body-md text-fg-muted max-w-sm mx-auto">{{ error_message }}</p>
         </div>

@@ -8,11 +8,13 @@
     {% call ui.card(class="overflow-hidden") %}
       {{ ui.collar_stripe() }}
       <div class="p-6 text-center space-y-4">
-        <div class="flex flex-col items-center gap-2">
-          {{ ui.crest(settings=settings, size="md", variant="mark") }}
-          <div class="w-14 h-14 rounded-full bg-status-ok-bg border border-status-ok-border text-status-ok flex items-center justify-center">
+        <div class="flex flex-col items-center gap-3">
+          <div class="w-16 h-16 rounded-full bg-status-ok-bg border border-status-ok-border text-status-ok flex items-center justify-center">
             {{ ui.icon("check_circle", "text-3xl") }}
           </div>
+          <p class="font-mono text-mono-sm uppercase tracking-widest text-status-ok">
+            Pix aprovado
+          </p>
           <h1 class="font-display text-2xl text-status-ok">Pagamento confirmado</h1>
           <p class="text-body-md text-fg-muted max-w-sm">
             Seu pedido <span class="font-mono text-fg">#{{ order.id }}</span> foi confirmado via Pix.

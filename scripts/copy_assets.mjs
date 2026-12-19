@@ -102,9 +102,9 @@ for (const name of iconNames) {
   let svg = fs.readFileSync(src, "utf8");
   // Normalize so icons inherit color and sizing from CSS classes.
   svg = svg
-    .replace(/\swidth="[^"]*"/, "")
-    .replace(/\sheight="[^"]*"/, "")
-    .replace("<svg ", '<svg fill="currentColor" aria-hidden="true" class="sk-icon" ');
+    .replace(/\swidth="[^"]*"/g, "")
+    .replace(/\sheight="[^"]*"/g, "")
+    .replace("<svg ", '<svg width="1em" height="1em" fill="currentColor" aria-hidden="true" class="sk-icon" ');
   fs.writeFileSync(dest, svg, "utf8");
   copiedIcons += 1;
 }
