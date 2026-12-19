@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 4 — Ingressos e QR code (em revisão).
+> **Status atual:** Fase 5 — Portaria (em revisão).
 
 ## Requisitos
 
@@ -54,6 +54,8 @@ Rotas disponíveis:
 - `http://localhost:8000/meus-ingressos` — Lista unificada (carrossel de QR codes ativos, pedidos pendentes, histórico de utilizados/reembolsados/expirados e estado sem ingresso).
 - `http://localhost:8000/t/{token}` — Status público somente leitura do ingresso (`Válido` com QR + download, `Utilizado` com data/hora em UTC-3, `Inválido/Cancelado`, ou `404` amigável).
 - `http://localhost:8000/t/{token}/qr.png` — QR code PNG com brasão centralizado (correção H, cacheado com `ETag`/`304`, `?download=1`, apenas para ingressos `paid`).
+- `http://localhost:8000/equipe` — Portaria: login único por PIN (cookie assinado com `pin_version`, sem expiração por tempo, rate limit de 5 erros / 5 min).
+- `http://localhost:8000/equipe/leitor` — Portaria: leitor de QR pela câmera traseira (`html5-qrcode` local) + busca manual por código curto (`SK-XXXX-XXXX`).
 - `http://localhost:8000/webhooks/pagamentos` — Webhook assinado (HMAC-SHA256 no simulador) e idempotente.
 - `http://localhost:8000/health` — Status da aplicação em JSON.
 - `http://localhost:8000/criar-conta` — Cadastro de cliente (CPF, nascimento 18+, senha e aceite dos termos).
@@ -85,6 +87,8 @@ Rotas disponíveis:
 | `RESEND_API_KEY` | vazio | Chave da API Resend quando `EMAIL_PROVIDER=resend` |
 | `PAYMENT_PROVIDER` | `fake` | `fake` (somente `dev`/`test`) ou `mercadopago` (Fase 8) |
 | `WEBHOOK_SECRET` | `dev-webhook-secret-troque` | Segredo HMAC-SHA256 para validar webhooks simulados |
+| `STAFF_COOKIE_NAME` | `sk_staff` | Nome do cookie assinado da sessão de portaria (`pin_version`, sem expiração por tempo) |
+| `STAFF_INITIAL_PIN` | `123456` | PIN inicial gravado em `event_config.pin_hash` apenas se estiver vazio (em `prod`, valor padrão `"123456"` é recusado) |
 
 ### Simulação de Pix em desenvolvimento (`APP_ENV=dev`)
 
@@ -108,6 +112,7 @@ Para abrir os ingressos e testar a leitura do QR code em 2 celulares diferentes 
 
 2. Descubra o IP da sua máquina (`ipconfig`) e abra no celular `http://<SEU_IP>:8000`.
 3. Em modo `APP_ENV=dev`, quando `BASE_URL` aponta para `localhost`/`127.0.0.1`, os QR codes e links de compartilhamento gerados pela requisição via IP local usam automaticamente o mesmo IP da rede.
+4. **Testar portaria no celular:** abra `http://<SEU_IP>:8000/equipe`, informe o PIN inicial (`123456` em dev). Como o navegador bloqueia a câmera embutida em `http://` (não-HTTPS), você pode usar a **câmera nativa do celular** apontando para o QR (ela abre `/t/{token}` direto na tela de confirmação porque o cookie da equipe está ativo) ou digitar o código curto `SK-XXXX-XXXX` em `/equipe/leitor`. Em produção com HTTPS, o leitor embutido funciona diretamente no navegador.
 
 ## Como rodar os testes
 
