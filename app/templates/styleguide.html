@@ -228,15 +228,36 @@
     {# Card de ingresso #}
     <section class="space-y-4">
       {{ ui.section_title("Card de ingresso", eyebrow="07 • Ingresso ao portador") }}
-      <div class="max-w-sm">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
         {{ ui.ticket_card(
           settings=settings,
           short_code="SK-9K4P-2M7X",
           status="paid",
           event_name=event_config.event_name,
           event_date=event_config.event_date,
+          start_time=event_config.start_time,
           venue=event_config.venue,
-          qr_url="/_estilo/qr-preview.png?color=burgundy"
+          qr_url="/_estilo/qr-preview.png?color=burgundy",
+          share_url=qr_preview_url
+        ) }}
+        {{ ui.ticket_card(
+          settings=settings,
+          short_code="SK-4H8L-9Q2W",
+          status="used",
+          event_name=event_config.event_name,
+          event_date=event_config.event_date,
+          start_time=event_config.start_time,
+          venue=event_config.venue,
+          used_at="20/12/2026 às 22:14"
+        ) }}
+        {{ ui.ticket_card(
+          settings=settings,
+          short_code="SK-7T3R-5N8C",
+          status="refunded",
+          event_name=event_config.event_name,
+          event_date=event_config.event_date,
+          start_time=event_config.start_time,
+          venue=event_config.venue
         ) }}
       </div>
     </section>

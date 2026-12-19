@@ -217,7 +217,7 @@
 {%- endmacro %}
 
 
-{% macro ticket_card(settings, short_code, status="paid", event_name="Cervanelas", event_date="{{data_evento}}", venue="{{local}}", qr_url=None, used_at=None, share_href="#") -%}
+{% macro ticket_card(settings, short_code, status="paid", event_name="Cervanelas", event_date="{{data_evento}}", venue="{{local}}", start_time=None, qr_url=None, used_at=None, share_url=None, share_href="#") -%}
   {% set status_map = {
     "paid": ("Ativo", "ok"),
     "pending": ("Aguardando", "warn"),
@@ -226,28 +226,76 @@
     "expired": ("Expirado", "danger")
   } %}
   {% set s_label, s_tone = status_map.get(status, ("Status", "neutral")) %}
+  {% set resolved_share_url = share_url or share_href %}
+  {% set date_line = (event_date ~ " • " ~ start_time) if start_time else event_date %}
   <article class="rounded-lg border border-line-strong bg-surface overflow-hidden">
     {{ collar_stripe(thin=True) }}
-    <div class="p-4 space-y-4">
+    <div class="p-4 space-y-3">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           {{ crest(settings=settings, size="sm", variant="mark") }}
           <div class="min-w-0">
             <h3 class="font-display text-lg leading-tight text-fg truncate">{{ event_name }}</h3>
-            <p class="text-body-sm text-fg-muted truncate">{{ event_date }} • {{ venue }}</p>
+            <p class="text-body-sm text-fg-muted truncate">{{ date_line }}</p>
+            <p class="text-body-sm text-fg-muted truncate">{{ venue }}</p>
           </div>
         </div>
         {{ badge(s_label, s_tone) }}
       </div>
+    </div>
 
-      {% if qr_url %}
-        <div class="bg-white rounded-md p-3 border border-line flex items-center justify-center">
-          <img src="{{ qr_url }}" alt="QR code do ingresso {{ short_code }}" class="w-48 h-48 object-contain" />
+    <div class="relative flex items-center" aria-hidden="true">
+      <span class="w-3.5 h-7 rounded-r-full bg-bg border-y border-r border-line-strong -ml-px shrink-0"></span>
+      <div class="flex-1 border-t-2 border-dashed border-line-strong mx-2"></div>
+      <span class="w-3.5 h-7 rounded-l-full bg-bg border-y border-l border-line-strong -mr-px shrink-0"></span>
+    </div>
+
+    <div class="p-4 pt-3 space-y-3.5">
+      {% if status == "paid" %}
+        {% if qr_url %}
+          <div class="bg-white rounded-md p-3 border border-line flex items-center justify-center">
+            <img src="{{ qr_url }}" alt="QR code do ingresso {{ short_code }}" class="w-52 h-52 object-contain" loading="eager" />
+          </div>
+        {% else %}
+          <div class="bg-surface-low rounded-md p-6 border border-dashed border-line-strong flex flex-col items-center justify-center text-center text-fg-muted gap-1.5">
+            {{ icon("qr_code_2", "text-4xl text-accent-fg") }}
+            <span class="text-body-sm">QR code indisponível</span>
+          </div>
+        {% endif %}
+      {% elif status == "used" %}
+        <div class="bg-surface-low rounded-md p-5 border border-dashed border-line-strong flex flex-col items-center justify-center text-center gap-1.5">
+          <div class="w-12 h-12 rounded-full bg-status-neutral-bg border border-line flex items-center justify-center text-status-neutral">
+            {{ icon("check_circle", "text-3xl") }}
+          </div>
+          <p class="text-title-md text-fg">Validado na portaria</p>
+          <p class="text-body-sm text-fg-muted">
+            {% if used_at %}
+              Utilizado em {{ used_at }}
+            {% else %}
+              Este ingresso já foi utilizado.
+            {% endif %}
+          </p>
+        </div>
+      {% elif status == "refunded" %}
+        <div class="bg-status-danger-bg rounded-md p-5 border border-dashed border-status-danger-border flex flex-col items-center justify-center text-center gap-1.5">
+          <div class="w-12 h-12 rounded-full bg-surface border border-status-danger-border flex items-center justify-center text-status-danger">
+            {{ icon("currency_exchange", "text-3xl") }}
+          </div>
+          <p class="text-title-md text-status-danger">Ingresso cancelado</p>
+          <p class="text-body-sm text-fg-muted">QR Code desativado — ingresso reembolsado</p>
+        </div>
+      {% elif status == "expired" %}
+        <div class="bg-status-danger-bg rounded-md p-5 border border-dashed border-status-danger-border flex flex-col items-center justify-center text-center gap-1.5">
+          <div class="w-12 h-12 rounded-full bg-surface border border-status-danger-border flex items-center justify-center text-status-danger">
+            {{ icon("timer_off", "text-3xl") }}
+          </div>
+          <p class="text-title-md text-status-danger">Ingresso expirado</p>
+          <p class="text-body-sm text-fg-muted">O prazo do pagamento Pix encerrou antes da confirmação.</p>
         </div>
       {% else %}
-        <div class="bg-surface-low rounded-md p-6 border border-dashed border-line-strong flex flex-col items-center justify-center text-center text-fg-muted gap-1.5">
-          {{ icon("qr_code_2", "text-4xl text-accent-fg") }}
-          <span class="text-body-sm">QR code gerado após confirmação do Pix</span>
+        <div class="bg-surface-low rounded-md p-5 border border-dashed border-line-strong flex flex-col items-center justify-center text-center text-fg-muted gap-1.5">
+          {{ icon("hourglass_top", "text-4xl text-status-warn") }}
+          <span class="text-body-sm">QR code liberado assim que o Pix for confirmado</span>
         </div>
       {% endif %}
 
@@ -256,16 +304,54 @@
         <span class="font-mono text-mono-md tracking-wider text-brand-gold tabular-nums">{{ short_code }}</span>
       </div>
 
-      <p class="text-body-sm text-fg-muted text-center">
-        Válido para 1 entrada • Apresente documento com foto (18+)
-      </p>
-
-      {% if status == "used" and used_at %}
-        <p class="text-body-sm font-bold text-center text-fg-muted">
-          Utilizado em {{ used_at }}
+      {% if status == "paid" %}
+        <p class="text-body-sm text-fg-muted text-center">
+          Válido para 1 entrada • Apresente documento com foto (18+)
         </p>
-      {% elif status == "paid" %}
-        {{ button("Enviar ingresso", variant="primary", icon_name="share", href=share_href, full_width=True) }}
+
+        <div class="space-y-2">
+          <button
+            type="button"
+            data-share-ticket
+            data-share-url="{{ resolved_share_url }}"
+            data-qr-url="{{ qr_url or '' }}"
+            data-short-code="{{ short_code }}"
+            data-event-name="{{ event_name }}"
+            class="inline-flex items-center justify-center gap-2 font-body font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-bg bg-accent text-on-accent hover:bg-accent-hover border border-accent px-4 py-2.5 text-label-lg rounded w-full"
+          >
+            {{ icon("share", "text-[1.15em]") }}
+            <span>Enviar ingresso</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-copy-ticket-link
+              data-share-url="{{ resolved_share_url }}"
+              data-short-code="{{ short_code }}"
+              class="inline-flex items-center justify-center gap-1.5 font-body font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-bg bg-surface text-fg border border-line-strong hover:border-accent hover:text-accent-fg px-3 py-2 text-label-sm rounded"
+            >
+              {{ icon("link", "text-[1.1em]") }}
+              <span>Copiar link</span>
+            </button>
+            {% if qr_url %}
+              <a
+                href="{{ qr_url }}?download=1"
+                class="inline-flex items-center justify-center gap-1.5 font-body font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-bg bg-surface text-fg border border-line-strong hover:border-accent hover:text-accent-fg px-3 py-2 text-label-sm rounded"
+              >
+                {{ icon("download", "text-[1.1em]") }}
+                <span>Baixar QR</span>
+              </a>
+            {% else %}
+              <span class="inline-flex items-center justify-center gap-1.5 font-body font-bold bg-surface-low text-fg-muted border border-line px-3 py-2 text-label-sm rounded opacity-60">
+                {{ icon("download", "text-[1.1em]") }}
+                <span>Baixar QR</span>
+              </span>
+            {% endif %}
+          </div>
+
+          <p class="hidden text-body-sm font-bold text-status-ok text-center" data-ticket-feedback role="status" aria-live="polite"></p>
+        </div>
       {% endif %}
     </div>
   </article>
