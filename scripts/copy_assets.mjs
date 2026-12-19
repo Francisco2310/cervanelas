@@ -87,7 +87,11 @@ const iconNames = [
   "timer_off",
   "progress_activity",
   "event_busy",
+  "chevron_left",
   "chevron_right",
+  "cancel",
+  "currency_exchange",
+  "link",
 ];
 
 const iconSrcDir = path.join(root, "node_modules", "@material-symbols", "svg-400", "outlined");
