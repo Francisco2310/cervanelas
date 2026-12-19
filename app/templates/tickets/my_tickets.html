@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Meus ingressos — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex items-baseline justify-between gap-3">
+      <div class="space-y-0.5 min-w-0">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.event_name }}</p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Meus ingressos</h1>
+      </div>
+      {% if active_tickets %}
+        {% set active_count = active_tickets | length %}
+        {% if active_count > 1 %}
+          <span id="ticket-indicator" class="font-mono text-mono-sm text-accent-fg tabular-nums shrink-0">
+            Ingresso 1 de {{ active_count }}
+          </span>
+        {% else %}
+          {{ ui.badge("1 ATIVO", "ok", class="shrink-0") }}
+        {% endif %}
+      {% else %}
+        {{ ui.badge("0 ATIVOS", "neutral", class="shrink-0") }}
+      {% endif %}
+    </div>
+
+    {# 1. Active Tickets Carousel #}
+    {% if active_tickets %}
+      {% set active_count = active_tickets | length %}
+      <section class="space-y-3" aria-label="Ingressos ativos">
+        {% if active_count > 1 %}
+          <div class="flex items-center justify-between gap-2">
+            {{ ui.badge(active_count ~ " ATIVOS", "ok") }}
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                id="carousel-prev"
+                aria-label="Ingresso anterior"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent-fg disabled:opacity-40 transition-colors"
+              >
+                {{ ui.icon("chevron_left", "text-xl") }}
+              </button>
+              <button
+                type="button"
+                id="carousel-next"
+                aria-label="Próximo ingresso"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-line-strong bg-surface text-fg hover:border-accent hover:text-accent-fg disabled:opacity-40 transition-colors"
+              >
+                {{ ui.icon("chevron_right", "text-xl") }}
+              </button>
+            </div>
+          </div>
+        {% endif %}
+
+        <div
+          id="ticket-carousel"
+          class="flex overflow-x-auto snap-x snap-mandatory gap-4 scroll-smooth pb-1"
+          role="region"
+          aria-label="Carrossel de QR codes dos ingressos ativos"
+        >
+          {% for entry in active_tickets %}
+            <div class="w-full shrink-0 snap-center" data-ticket-slide data-slide-index="{{ loop.index0 }}">
+              {{ ui.ticket_card(
+                settings=settings,
+                short_code=entry.ticket.short_code,
+                status="paid",
+                event_name=event_config.event_name,
+                event_date=event_config.event_date,
+                start_time=event_config.start_time,
+                venue=event_config.venue,
+                qr_url=entry.qr_url,
+                share_url=entry.share_url
+              ) }}
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if active_count > 1 %}
+          <div class="flex items-center justify-center gap-2 pt-1" role="tablist" aria-label="Selecionar ingresso">
+            {% for entry in active_tickets %}
+              <button
+                type="button"
+                data-carousel-dot="{{ loop.index0 }}"
+                aria-label="Ir para ingresso {{ loop.index }}"
+                aria-selected="{{ 'true' if loop.first else 'false' }}"
+                class="h-2.5 rounded-full transition-all {{ 'w-6 bg-accent' if loop.first else 'w-2.5 bg-line-strong hover:bg-accent/60' }}"
+              ></button>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {{ ui.alert(
+          "Cancelamento com reembolso em até " ~ event_config.refund_days ~ " dias após o pagamento e até " ~ event_config.cancellation_deadline ~ ".",
+          tone="info"
+        ) }}
+      </section>
+    {% endif %}
+
+    {# 2. Pending Orders #}
+    {% if pending_orders %}
+      <section class="space-y-3" aria-label="Pedidos aguardando pagamento">
+        <h2 class="text-title-md text-fg flex items-center gap-2">
+          {{ ui.icon("hourglass_top", "text-xl text-status-warn") }}
+          <span>Aguardando pagamento</span>
+        </h2>
+
+        {% for item in pending_orders %}
+          {% set order = item.order %}
+          {% call ui.card(class="overflow-hidden border-status-warn-border") %}
+            {{ ui.collar_stripe(thin=True) }}
+            <div class="p-4 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="space-y-0.5 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-title-md text-fg">Pedido #{{ order.id }}</h3>
+                    {{ ui.badge("Aguardando", "warn") }}
+                  </div>
+                  <p class="text-body-sm text-fg-muted">
+                    {{ order.quantity }} {{ "ingresso" if order.quantity == 1 else "ingressos" }} •
+                    <span class="font-mono text-fg tabular-nums">{{ order.total_amount | brl }}</span>
+                  </p>
+                </div>
+                <span class="font-mono text-mono-sm text-status-warn tabular-nums shrink-0">
+                  {{ "%02d:%02d" | format(item.remaining_seconds // 60, item.remaining_seconds % 60) }}
+                </span>
+              </div>
+              <p class="text-body-sm text-fg-muted">
+                Conclua o pagamento Pix antes que o prazo expire para liberar seus QR codes.
+              </p>
+              {{ ui.button("Voltar ao pagamento", variant="primary", size="sm", icon_name="qr_code_2", href="/pagamento/" ~ order.id, full_width=True) }}
+            </div>
+          {% endcall %}
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    {# 3. Empty State (no active tickets, no pending orders, no history) #}
+    {% if not active_tickets and not pending_orders and not history_tickets %}
+      <section class="space-y-4">
+        {{ ui.empty_state(
+          title="Você ainda não tem ingresso",
+          description="Assim que o pagamento via Pix for confirmado, seus QR codes aparecem aqui.",
+          icon_name="confirmation_number",
+          action_label="Comprar ingresso" if sales_open else None,
+          action_href="/#lotes" if sales_open else None
+        ) }}
+
+        {% call ui.card(variant="featured", class="p-4 flex items-center justify-between gap-3") %}
+          <div class="min-w-0 space-y-0.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-gold">Próxima Festa</p>
+            <p class="font-display text-lg text-fg-inverse truncate">{{ event_config.event_name }}</p>
+            <p class="text-body-sm text-fg-inverse/80 truncate">
+              {{ event_config.event_date }} • {{ event_config.start_time }} • {{ event_config.venue }}
+            </p>
+          </div>
+          <span class="font-mono text-mono-md text-brand-gold tabular-nums shrink-0">
+            {{ event_config.price_amount | brl }}
+          </span>
+        {% endcall %}
+      </section>
+    {% endif %}
+
+    {# 4. Unified History: used, refunded, and expired orders #}
+    {% if history_tickets or expired_orders %}
+      <section class="space-y-3" aria-label="Histórico">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-title-md text-fg flex items-center gap-2">
+            {{ ui.icon("receipt_long", "text-xl text-fg-muted") }}
+            <span>Histórico</span>
+          </h2>
+          {% if history_tickets %}
+            <span class="font-mono text-mono-sm text-fg-muted tabular-nums">
+              {{ history_tickets | length }} {{ "registro" if (history_tickets | length) == 1 else "registros" }}
+            </span>
+          {% endif %}
+        </div>
+
+        {% for entry in history_tickets %}
+          {% set t = entry.ticket %}
+          {{ ui.ticket_card(
+            settings=settings,
+            short_code=t.short_code,
+            status=t.status,
+            event_name=event_config.event_name,
+            event_date=event_config.event_date,
+            start_time=event_config.start_time,
+            venue=event_config.venue,
+            used_at=entry.used_at_brt
+          ) }}
+        {% endfor %}
+
+        {% for order in expired_orders %}
+          {% call ui.card(variant="subtle", class="p-3.5 flex items-center justify-between gap-3") %}
+            <div class="min-w-0">
+              <p class="text-body-sm font-bold text-fg">
+                Pedido #{{ order.id }} • {{ order.quantity }} {{ "ingresso" if order.quantity == 1 else "ingressos" }}
+              </p>
+              <p class="font-mono text-mono-sm text-fg-muted tabular-nums">{{ order.total_amount | brl }}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              {{ ui.badge("Expirado", "danger") }}
+              {% if sales_open %}
+                <a href="/pagamento/{{ order.id }}/expirado" class="text-body-sm font-bold text-accent-fg hover:underline">
+                  Refazer
+                </a>
+              {% endif %}
+            </div>
+          {% endcall %}
+        {% endfor %}
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="tickets") }}
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var carousel = document.getElementById("ticket-carousel");
+      var slides = carousel ? Array.prototype.slice.call(carousel.querySelectorAll("[data-ticket-slide]")) : [];
+      var indicator = document.getElementById("ticket-indicator");
+      var prevBtn = document.getElementById("carousel-prev");
+      var nextBtn = document.getElementById("carousel-next");
+      var dots = Array.prototype.slice.call(document.querySelectorAll("[data-carousel-dot]"));
+      var currentIndex = 0;
+
+      function updateCarouselUI(index) {
+        if (!slides.length) return;
+        currentIndex = Math.max(0, Math.min(index, slides.length - 1));
+        if (indicator) {
+          indicator.textContent = "Ingresso " + (currentIndex + 1) + " de " + slides.length;
+        }
+        if (prevBtn) prevBtn.disabled = currentIndex === 0;
+        if (nextBtn) nextBtn.disabled = currentIndex === slides.length - 1;
+        dots.forEach(function (dot, i) {
+          var active = i === currentIndex;
+          dot.setAttribute("aria-selected", active ? "true" : "false");
+          dot.classList.toggle("w-6", active);
+          dot.classList.toggle("bg-accent", active);
+          dot.classList.toggle("w-2.5", !active);
+          dot.classList.toggle("bg-line-strong", !active);
+        });
+      }
+
+      function goToSlide(index) {
+        if (!carousel || !slides.length) return;
+        var target = Math.max(0, Math.min(index, slides.length - 1));
+        slides[target].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        updateCarouselUI(target);
+      }
+
+      if (carousel && slides.length > 1) {
+        var scrollTimer = null;
+        carousel.addEventListener("scroll", function () {
+          if (scrollTimer) window.clearTimeout(scrollTimer);
+          scrollTimer = window.setTimeout(function () {
+            var width = carousel.clientWidth || 1;
+            var approxIndex = Math.round(carousel.scrollLeft / width);
+            updateCarouselUI(approxIndex);
+          }, 60);
+        }, { passive: true });
+
+        if (prevBtn) {
+          prevBtn.addEventListener("click", function () {
+            goToSlide(currentIndex - 1);
+          });
+        }
+        if (nextBtn) {
+          nextBtn.addEventListener("click", function () {
+            goToSlide(currentIndex + 1);
+          });
+        }
+        dots.forEach(function (dot, i) {
+          dot.addEventListener("click", function () {
+            goToSlide(i);
+          });
+        });
+        updateCarouselUI(0);
+      }
+
+      function showFeedback(button, message) {
+        var container = button.closest("article");
+        if (!container) return;
+        var el = container.querySelector("[data-ticket-feedback]");
+        if (!el) return;
+        el.textContent = message;
+        el.classList.remove("hidden");
+        window.clearTimeout(el._hideTimer);
+        el._hideTimer = window.setTimeout(function () {
+          el.classList.add("hidden");
+        }, 3500);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "");
+            area.style.position = "fixed";
+            area.style.left = "-9999px";
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand("copy");
+            document.body.removeChild(area);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      document.addEventListener("click", function (ev) {
+        var shareBtn = ev.target.closest("[data-share-ticket]");
+        if (shareBtn) {
+          var shareUrl = shareBtn.getAttribute("data-share-url") || "";
+          var shortCode = shareBtn.getAttribute("data-short-code") || "";
+          var eventName = shareBtn.getAttribute("data-event-name") || "Cervanelas";
+          var payload = {
+            title: "Ingresso — " + eventName,
+            text: "Seu ingresso (" + shortCode + ") para " + eventName + ". Apresente o QR code e documento com foto (18+) na portaria.",
+            url: shareUrl
+          };
+          if (navigator.share) {
+            navigator.share(payload).catch(function (err) {
+              if (err && err.name === "AbortError") return;
+              copyText(shareUrl).then(function () {
+                showFeedback(shareBtn, "Link copiado! Envie para seu convidado.");
+              });
+            });
+          } else {
+            copyText(shareUrl).then(function () {
+              showFeedback(shareBtn, "Link copiado! Envie para seu convidado.");
+            });
+          }
+          return;
+        }
+
+        var copyBtn = ev.target.closest("[data-copy-ticket-link]");
+        if (copyBtn) {
+          var url = copyBtn.getAttribute("data-share-url") || "";
+          copyText(url).then(function () {
+            showFeedback(copyBtn, "Link copiado!");
+          });
+        }
+      });
+    })();
+  </script>
+{% endblock %}

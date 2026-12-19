@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -72,14 +72,14 @@ def _parse_quantity(raw_value: str | int | None, default: int = 1) -> int:
     return qty
 
 
-def _remaining_seconds(payment: Payment | None) -> int:
+def remaining_seconds(payment: Payment | None) -> int:
     if payment is None or payment.expires_at is None:
         return 0
     delta = (as_utc(payment.expires_at) - utcnow()).total_seconds()
     return max(0, int(delta))
 
 
-def _sync_order_status(db: Session, order: Order) -> Order:
+def sync_order_status(db: Session, order: Order) -> Order:
     """Reconcile a pending order against the provider and expire if overdue (RF12, RF13)."""
     if order.status != "pending":
         return order
@@ -196,7 +196,7 @@ def payment_pix_page(
     if order is None:
         raise HTTPException(status_code=404, detail="Pedido não encontrado.")
 
-    order = _sync_order_status(db, order)
+    order = sync_order_status(db, order)
     if order.status == "paid":
         return RedirectResponse(url=f"/pagamento/{order.id}/confirmado", status_code=303)
     if order.status == "expired":
@@ -205,7 +205,7 @@ def payment_pix_page(
     payment = get_latest_payment(order)
     ctx["order"] = order
     ctx["payment"] = payment
-    ctx["remaining_seconds"] = _remaining_seconds(payment)
+    ctx["remaining_seconds"] = remaining_seconds(payment)
     return render_page(request, "checkout/pix.html", ctx)
 
 
@@ -224,7 +224,7 @@ def payment_status_json(
     if order is None:
         return JSONResponse({"detail": "Pedido não encontrado."}, status_code=404)
 
-    order = _sync_order_status(db, order)
+    order = sync_order_status(db, order)
     payment = get_latest_payment(order)
 
     redirect_url: str | None = None
@@ -237,7 +237,7 @@ def payment_status_json(
         {
             "order_id": order.id,
             "status": order.status,
-            "remaining_seconds": _remaining_seconds(payment),
+            "remaining_seconds": remaining_seconds(payment),
             "redirect_url": redirect_url,
         }
     )
@@ -284,7 +284,7 @@ def payment_expired_page(
     if order is None:
         raise HTTPException(status_code=404, detail="Pedido não encontrado.")
 
-    order = _sync_order_status(db, order)
+    order = sync_order_status(db, order)
     if order.status == "paid":
         return RedirectResponse(url=f"/pagamento/{order.id}/confirmado", status_code=303)
     if order.status == "pending":
@@ -315,7 +315,7 @@ def renew_expired_order_pix(
     if old_order is None:
         raise HTTPException(status_code=404, detail="Pedido não encontrado.")
 
-    old_order = _sync_order_status(db, old_order)
+    old_order = sync_order_status(db, old_order)
     if old_order.status == "paid":
         return RedirectResponse(url=f"/pagamento/{old_order.id}/confirmado", status_code=303)
     if old_order.status == "pending":
@@ -333,55 +333,6 @@ def renew_expired_order_pix(
         provider=provider,
     )
     return RedirectResponse(url=f"/pagamento/{new_order.id}", status_code=303)
-
-
-@router.get("/meus-ingressos", response_class=HTMLResponse)
-def my_tickets_page(
-    request: Request,
-    db: Session = Depends(get_db),
-) -> Response:
-    ctx = build_base_context(request, db)
-    user: User | None = ctx["current_user"]
-    if user is None:
-        query = urlencode({"next": "/meus-ingressos"})
-        return RedirectResponse(url=f"/entrar?{query}", status_code=303)
-
-    orders = db.scalars(
-        select(Order)
-        .options(selectinload(Order.payments), selectinload(Order.tickets))
-        .where(Order.user_id == user.id)
-        .order_by(Order.created_at.desc(), Order.id.desc())
-    ).all()
-
-    provider = get_payment_provider()
-    pending_orders: list[dict[str, object]] = []
-    tickets_summary: list[dict[str, object]] = []
-    expired_orders: list[Order] = []
-
-    for order in orders:
-        if order.status == "pending":
-            order = expire_overdue_order_if_needed(db, order, provider)
-        if order.status == "pending":
-            payment = get_latest_payment(order)
-            pending_orders.append(
-                {
-                    "order": order,
-                    "payment": payment,
-                    "remaining_seconds": _remaining_seconds(payment),
-                }
-            )
-        elif order.status == "expired":
-            expired_orders.append(order)
-
-        for ticket in order.tickets:
-            if ticket.status in ("paid", "used", "refunded"):
-                tickets_summary.append({"ticket": ticket, "order": order})
-
-    ctx["pending_orders"] = pending_orders
-    ctx["tickets_summary"] = tickets_summary
-    ctx["expired_orders"] = expired_orders
-    ctx["sales_open"] = is_sales_open(ctx["event_config"])
-    return render_page(request, "checkout/my_tickets_pending.html", ctx)
 
 
 def _extract_payment_id(payload: object) -> str | None:
