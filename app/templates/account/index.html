@@ -65,9 +65,12 @@
         </p>
       {% else %}
         <p class="text-body-md text-fg-muted">
-          Você ainda não comprou ingressos para {{ event_config.event_name }}. A compra via Pix estará disponível na próxima etapa.
+          Você ainda não comprou ingressos para {{ event_config.event_name }}.
         </p>
       {% endif %}
+      <div class="pt-1">
+        {{ ui.button("Ver meus ingressos", variant="secondary", size="sm", icon_name="confirmation_number", href="/meus-ingressos", full_width=True) }}
+      </div>
     {% endcall %}
 
     {# Documentos legais #}

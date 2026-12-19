@@ -124,9 +124,9 @@
 
 {% macro bottom_nav(active="home", items=None) -%}
   {% set nav_items = items if items is not none else [
-    {"id": "home", "label": "Início", "href": "/", "icon": "home"},
-    {"id": "lineup", "label": "Line-up", "href": "/#lineup", "icon": "music_note"},
-    {"id": "tickets", "label": "Ingressos", "href": "/#ingressos", "icon": "confirmation_number"},
+    {"id": "home", "label": "A Festa", "href": "/", "icon": "home"},
+    {"id": "tickets", "label": "Ingressos", "href": "/meus-ingressos", "icon": "confirmation_number"},
+    {"id": "lineup", "label": "Line-up", "href": "/lineup", "icon": "music_note"},
     {"id": "account", "label": "Conta", "href": "/conta", "icon": "person"}
   ] %}
   <nav class="sticky bottom-0 z-20 border-t border-line bg-bg/95 backdrop-blur" aria-label="Navegação principal">

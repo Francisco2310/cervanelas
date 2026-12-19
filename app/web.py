@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, TEMPLATES_DIR, get_settings
 from app.models import Order, Ticket, User
 from app.seed import ensure_seed_data, load_content_map
+from app.services.orders import format_brl
 from app.services.security import (
     create_session_token,
     generate_csrf_token,
@@ -20,6 +21,7 @@ from app.services.security import (
 )
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+templates.env.filters["brl"] = format_brl
 
 
 def get_client_ip(request: Request) -> str:

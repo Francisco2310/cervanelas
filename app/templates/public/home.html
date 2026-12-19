@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}{{ event_config.republic_name }} — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  {% set home_content = content.get("home", {}) %}
+  {% set photos = content.get("photos", {}) %}
+  <div class="space-y-6">
+    {# Hero do evento #}
+    {% call ui.card(variant="featured", class="overflow-hidden") %}
+      {{ ui.collar_stripe() }}
+      <div class="relative">
+        {{ ui.photo_placeholder(
+          photos.get("hero", "{{foto_hero}}"),
+          aspect="aspect-[16/9]",
+          caption="Foto principal do evento (a definir)",
+          class="rounded-none border-0 border-b border-white/15 bg-surface-inverse text-white/70"
+        ) }}
+        <div class="absolute top-3 left-3 flex items-center gap-2">
+          {{ ui.badge("18+ • Ao portador", "gold") }}
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4 text-center">
+        <div class="flex justify-center">
+          <img
+            src="/static/{{ settings.brand_logo_dark }}"
+            alt="Brasão {{ event_config.republic_name }}"
+            class="w-28 h-28 object-contain"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          {% if home_content.get("eyebrow") %}
+            <p class="font-mono text-mono-sm uppercase tracking-widest text-brand-gold">
+              {{ home_content.get("eyebrow") }}
+            </p>
+          {% endif %}
+          <h1 class="font-display text-display-lg-mobile sm:text-display-lg text-white leading-tight">
+            {{ event_config.event_name }}
+          </h1>
+          <p class="text-body-md text-white/80 max-w-sm mx-auto">
+            {{ home_content.get("subheadline", "") }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left pt-1">
+          <div class="rounded-md bg-white/10 border border-white/10 px-3 py-2.5 flex items-start gap-2.5">
+            {{ ui.icon("calendar_today", "text-lg text-brand-gold mt-0.5") }}
+            <div class="min-w-0">
+              <span class="block text-[11px] uppercase tracking-wider text-white/70">Data e horário</span>
+              <span class="font-mono text-mono-sm text-white block truncate">
+                {{ event_config.event_date }} • {{ event_config.start_time }}
+              </span>
+            </div>
+          </div>
+          <div class="rounded-md bg-white/10 border border-white/10 px-3 py-2.5 flex items-start gap-2.5">
+            {{ ui.icon("location_on", "text-lg text-brand-gold mt-0.5") }}
+            <div class="min-w-0">
+              <span class="block text-[11px] uppercase tracking-wider text-white/70">Local</span>
+              <span class="font-mono text-mono-sm text-white block truncate">
+                {{ event_config.venue }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-1 flex flex-col sm:flex-row gap-2.5">
+          {% if sales_open %}
+            {{ ui.button(
+              home_content.get("cta_label", "Comprar ingresso"),
+              variant="primary",
+              size="lg",
+              icon_name="confirmation_number",
+              href="#lotes",
+              full_width=True
+            ) }}
+          {% else %}
+            {{ ui.button(
+              home_content.get("sales_closed_title", "Vendas encerradas"),
+              variant="secondary",
+              size="lg",
+              icon_name="event_busy",
+              disabled=True,
+              full_width=True
+            ) }}
+          {% endif %}
+          {{ ui.button("Ver line-up", variant="secondary", size="lg", icon_name="music_note", href="/lineup", full_width=True) }}
+        </div>
+      </div>
+    {% endcall %}
+
+    {# Resumo rápido para usuário logado (RF03) #}
+    {% if current_user %}
+      {% call ui.card(class="p-4 space-y-3") %}
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-full bg-accent-soft text-accent-fg flex items-center justify-center shrink-0">
+            {{ ui.icon("confirmation_number", "text-xl") }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-body-sm text-fg-muted truncate">
+              Conectado como <strong class="text-fg">{{ current_user.name }}</strong>
+            </p>
+            <p class="text-title-md text-fg">
+              {% if active_tickets_count == 1 %}
+                Você tem 1 ingresso ativo
+              {% elif active_tickets_count > 1 %}
+                Você tem {{ active_tickets_count }} ingressos ativos
+              {% else %}
+                Você ainda não tem ingressos ativos
+              {% endif %}
+            </p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          {{ ui.button("Meus ingressos", variant="primary", size="sm", href="/meus-ingressos", full_width=True) }}
+          {{ ui.button("Conta", variant="secondary", size="sm", href="/conta", full_width=True) }}
+        </div>
+      {% endcall %}
+    {% endif %}
+
+    {# Seção de ingressos / compra #}
+    <section id="lotes" class="space-y-3 scroll-mt-20">
+      {{ ui.section_title(
+        home_content.get("ticket_section_title", "Seu Ingresso"),
+        eyebrow=home_content.get("ticket_section_eyebrow", "Garanta seu lugar")
+      ) }}
+
+      {% if sales_open %}
+        {% call ui.card(class="overflow-hidden") %}
+          {{ ui.collar_stripe(thin=True) }}
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-display text-xl text-fg">
+                    {{ home_content.get("ticket_card_title", "Ingresso Individual") }}
+                  </h3>
+                  {{ ui.badge(home_content.get("ticket_fee_badge", "Taxa zero no Pix"), "ok") }}
+                </div>
+                <p class="text-body-sm text-fg-muted">
+                  {{ home_content.get("ticket_card_description", "Acesso ao evento com QR code ao portador. Válido para 1 entrada mediante documento com foto (18+).") }}
+                </p>
+              </div>
+            </div>
+
+            <div class="rounded-md bg-surface-low border border-line px-4 py-3 flex items-baseline justify-between gap-3">
+              <div>
+                <span class="block text-[11px] uppercase tracking-wider text-fg-muted">Valor unitário</span>
+                <span class="font-mono text-mono-sm text-fg-muted">{{ event_config.price_label }}</span>
+              </div>
+              <span class="font-mono text-2xl font-semibold text-fg tabular-nums">
+                {{ event_config.price_amount | brl }}
+              </span>
+            </div>
+
+            <form
+              method="{{ 'post' if current_user else 'get' }}"
+              action="/comprar"
+              class="space-y-4"
+              data-qty-form
+              data-unit-price="{{ '%.2f' | format(event_config.price_amount) }}"
+            >
+              {% if current_user %}
+                {{ ui.csrf_input(csrf_token) }}
+              {% endif %}
+
+              <div class="flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-3 py-2.5">
+                <label for="ticket-qty-input" class="text-label-lg text-fg">Quantidade</label>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-qty-dec
+                    aria-label="Diminuir quantidade"
+                    class="w-9 h-9 rounded border border-line-strong bg-surface-low text-fg hover:border-accent hover:text-accent-fg flex items-center justify-center transition-colors"
+                  >
+                    {{ ui.icon("remove", "text-lg") }}
+                  </button>
+                  <input
+                    id="ticket-qty-input"
+                    name="quantidade"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value="1"
+                    inputmode="numeric"
+                    class="w-14 h-9 rounded border border-line-strong bg-surface text-center font-mono text-mono-md text-fg tabular-nums focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                  <button
+                    type="button"
+                    data-qty-inc
+                    aria-label="Aumentar quantidade"
+                    class="w-9 h-9 rounded border border-line-strong bg-surface-low text-fg hover:border-accent hover:text-accent-fg flex items-center justify-center transition-colors"
+                  >
+                    {{ ui.icon("add", "text-lg") }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-body-md pt-1 border-t border-line">
+                <span class="text-fg-muted">Total no Pix</span>
+                <span data-qty-subtotal class="font-mono text-xl font-semibold text-accent-fg tabular-nums">
+                  {{ event_config.price_amount | brl }}
+                </span>
+              </div>
+
+              {{ ui.button(
+                "Continuar para o Pix" if current_user else "Comprar ingresso",
+                variant="primary",
+                size="lg",
+                type="submit",
+                icon_name="arrow_forward",
+                full_width=True
+              ) }}
+            </form>
+
+            <p class="text-body-sm text-fg-muted leading-relaxed">
+              Cancelamento e reembolso permitidos em até
+              <strong class="text-fg">{{ event_config.refund_days }} dias</strong> após a confirmação do pagamento
+              e antes de <span class="font-mono text-mono-sm text-fg">{{ event_config.cancellation_deadline }}</span>.
+              Pix expira em <strong class="text-fg">{{ event_config.pix_expiration_minutes }} min</strong>.
+            </p>
+          </div>
+        {% endcall %}
+      {% else %}
+        {% call ui.card(variant="subtle", class="p-6 text-center space-y-3 border-dashed border-line-strong") %}
+          <div class="w-12 h-12 rounded-full bg-status-neutral-bg text-status-neutral mx-auto flex items-center justify-center">
+            {{ ui.icon("event_busy", "text-2xl") }}
+          </div>
+          <div class="space-y-1">
+            <h3 class="font-display text-2xl text-fg">
+              {{ home_content.get("sales_closed_title", "Vendas encerradas") }}
+            </h3>
+            <p class="text-body-sm text-fg-muted max-w-xs mx-auto">
+              {{ home_content.get("sales_closed_description", "O prazo online para compra de ingressos deste evento foi encerrado.") }}
+            </p>
+          </div>
+          <p class="font-mono text-mono-sm text-fg-muted">
+            Fim das vendas: {{ event_config.sales_end }}
+          </p>
+        {% endcall %}
+      {% endif %}
+    </section>
+
+    {# Seção Line-up & Experiência #}
+    <section id="lineup" class="space-y-3">
+      {{ ui.section_title(
+        home_content.get("highlights_title", "Line-up & Experiência"),
+        eyebrow=home_content.get("highlights_eyebrow", "A festa")
+      ) }}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {% set highlights = home_content.get("highlights", []) %}
+        {% if highlights %}
+          {% for item in highlights %}
+            {% call ui.card(class="overflow-hidden flex flex-col") %}
+              {{ ui.photo_placeholder(
+                item.get("photo", "{{foto_palco}}"),
+                aspect="aspect-[4/3]",
+                caption=item.get("caption", "Foto do evento (a definir)"),
+                class="rounded-none border-0 border-b border-line"
+              ) }}
+              <div class="p-4 space-y-1.5 flex-1">
+                <h3 class="text-title-md text-fg flex items-center gap-2">
+                  {{ ui.icon(item.get("icon", "celebration"), "text-lg text-accent-fg") }}
+                  <span>{{ item.get("title", "") }}</span>
+                </h3>
+                <p class="text-body-sm text-fg-muted">
+                  {{ item.get("description", "") }}
+                </p>
+              </div>
+            {% endcall %}
+          {% endfor %}
+        {% else %}
+          {% call ui.card(class="overflow-hidden") %}
+            {{ ui.photo_placeholder(photos.get("stage", "{{foto_palco}}"), aspect="aspect-[4/3]", caption="Foto do palco (a definir)", class="rounded-none border-0 border-b border-line") }}
+            <div class="p-4 space-y-1">
+              <h3 class="text-title-md text-fg">Palco principal</h3>
+              <p class="text-body-sm text-fg-muted">Atrações em {{ content.get("lineup", {}).get("placeholder", "{{lineup}}") }}.</p>
+            </div>
+          {% endcall %}
+          {% call ui.card(class="overflow-hidden") %}
+            {{ ui.photo_placeholder(photos.get("bar", "{{foto_bar}}"), aspect="aspect-[4/3]", caption="Foto do bar (a definir)", class="rounded-none border-0 border-b border-line") }}
+            <div class="p-4 space-y-1">
+              <h3 class="text-title-md text-fg">Estrutura & Bar</h3>
+              <p class="text-body-sm text-fg-muted">Tudo preparado para uma noite inesquecível.</p>
+            </div>
+          {% endcall %}
+        {% endif %}
+      </div>
+
+      {{ ui.button("Ver programação completa", variant="secondary", icon_name="music_note", href="/lineup", full_width=True) }}
+    </section>
+
+    {# Avisos obrigatórios 18+ e moderação #}
+    {{ ui.alert(
+      home_content.get("notice_age", "Proibido para menores de 18 anos. Apresente documento com foto.") ~ " " ~ home_content.get("notice_drink", "Beba com moderação."),
+      tone="info",
+      title="Evento para maiores de 18 anos"
+    ) }}
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="home") }}
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var form = document.querySelector("[data-qty-form]");
+      if (!form) return;
+      var unitPrice = parseFloat(form.getAttribute("data-unit-price") || "0");
+      var input = form.querySelector("#ticket-qty-input");
+      var subtotalEl = form.querySelector("[data-qty-subtotal]");
+      var decBtn = form.querySelector("[data-qty-dec]");
+      var incBtn = form.querySelector("[data-qty-inc]");
+
+      function formatBRL(value) {
+        try {
+          return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        } catch (e) {
+          return "R$ " + value.toFixed(2).replace(".", ",");
+        }
+      }
+
+      function sync() {
+        var qty = parseInt(input.value, 10);
+        if (!Number.isFinite(qty) || qty < 1) qty = 1;
+        input.value = String(qty);
+        if (subtotalEl) {
+          subtotalEl.textContent = formatBRL(qty * unitPrice);
+        }
+      }
+
+      if (decBtn) {
+        decBtn.addEventListener("click", function () {
+          var qty = parseInt(input.value, 10) || 1;
+          input.value = String(Math.max(1, qty - 1));
+          sync();
+        });
+      }
+      if (incBtn) {
+        incBtn.addEventListener("click", function () {
+          var qty = parseInt(input.value, 10) || 1;
+          input.value = String(qty + 1);
+          sync();
+        });
+      }
+      if (input) {
+        input.addEventListener("input", sync);
+        input.addEventListener("change", sync);
+      }
+    })();
+  </script>
+{% endblock %}

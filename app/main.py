@@ -15,6 +15,7 @@ from app.db import Base, SessionLocal, engine, get_db
 from app.routers.auth import router as auth_router
 from app.routers.legal import router as legal_router
 from app.seed import ensure_seed_data
+from app.services.orders import is_sales_open
 from app.services.qr import QrColor, generate_ticket_qr_png
 from app.web import build_base_context, render_page
 
@@ -46,9 +47,16 @@ def health() -> JSONResponse:
 
 
 @app.get("/", response_class=HTMLResponse)
-def home_stub(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+def home_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     ctx = build_base_context(request, db)
-    return render_page(request, "home_stub.html", ctx)
+    ctx["sales_open"] = is_sales_open(ctx["event_config"])
+    return render_page(request, "public/home.html", ctx)
+
+
+@app.get("/lineup", response_class=HTMLResponse)
+def lineup_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
+    ctx = build_base_context(request, db)
+    return render_page(request, "public/lineup.html", ctx)
 
 
 @app.get("/_estilo", response_class=HTMLResponse)
