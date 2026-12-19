@@ -1,0 +1,11 @@
+# Dependências de desenvolvimento e testes
+-r requirements.txt
+pytest==8.3.4
+httpx==0.28.1
+# Decodificação de QR nos testes (verifica que o QR com brasão é legível)
+opencv-python-headless==4.10.0.84
+# Ferramentas de geração do brasão (scripts/brand/)
+potracer==0.0.4
+fonttools==4.55.3
+brotli==1.1.0
+numpy==2.2.1

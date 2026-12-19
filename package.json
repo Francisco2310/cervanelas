@@ -1,0 +1,21 @@
+{
+  "name": "so-kanelas-cervanelas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Front-end build (Tailwind compilado, fontes e ícones locais) do site Só Kanelas: Cervanelas",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.app.config.js -i app/static/src/app.css -o app/static/css/app.css --minify",
+    "watch:css": "tailwindcss -c tailwind.app.config.js -i app/static/src/app.css -o app/static/css/app.css --watch",
+    "build:assets": "node scripts/copy_assets.mjs",
+    "build:brand": "node scripts/brand/render_png.mjs",
+    "build": "npm run build:assets && npm run build:css"
+  },
+  "devDependencies": {
+    "@fontsource/alfa-slab-one": "^5.3.1",
+    "@fontsource/overpass": "^5.3.1",
+    "@fontsource/reddit-mono": "^5.3.1",
+    "@material-symbols/svg-400": "^0.51.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "tailwindcss": "^3.4.19"
+  }
+}

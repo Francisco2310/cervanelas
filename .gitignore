@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+
+# Banco local (SQLite de desenvolvimento)
+*.db
+*.sqlite3
+data/
+
+# Node / build
+node_modules/
+
+# Editor / SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Arquivos temporários de geração do brasão
+scripts/brand/_work/
+
+# Planejamento, regras de agentes e referências pré-Fase 1 (somente local)
+/AGENTS.md
+/DESIGN.md
+/tailwind.config.js
+/referencias/
+/screens/
+/docs/PRD.md
+/docs/FASES.md
