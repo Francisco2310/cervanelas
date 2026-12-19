@@ -78,6 +78,16 @@ const iconNames = [
   "visibility_off",
   "local_bar",
   "event",
+  "celebration",
+  "graphic_eq",
+  "star",
+  "headphones",
+  "wb_twilight",
+  "hourglass_top",
+  "timer_off",
+  "progress_activity",
+  "event_busy",
+  "chevron_right",
 ];
 
 const iconSrcDir = path.join(root, "node_modules", "@material-symbols", "svg-400", "outlined");
