@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block theme_init %}
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("sk-theme");
+        // Gate screens default to dark theme for night-time legibility unless overridden.
+        if (saved === "light") {
+          document.documentElement.classList.remove("dark");
+        } else {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {
+        document.documentElement.classList.add("dark");
+      }
+    })();
+  </script>
+{% endblock %}
+
+{% block header %}
+  <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line">
+    <div class="max-w-lg mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="/equipe/leitor" class="flex items-center gap-2.5 min-w-0">
+        {{ ui.crest(settings=settings, size="sm", variant="mark") }}
+        <div class="min-w-0 leading-tight">
+          <div class="font-display text-sm tracking-wide text-accent-fg truncate uppercase">
+            Portaria
+          </div>
+          <div class="font-mono text-[11px] font-semibold tracking-wider text-fg-muted uppercase truncate">
+            {{ event_config.event_name }}
+          </div>
+        </div>
+      </a>
+      <div class="flex items-center gap-2 shrink-0">
+        {{ ui.badge("Equipe", "accent") }}
+        {{ ui.theme_toggle(compact=True) }}
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block container_class %}max-w-lg mx-auto px-4 py-6{% endblock %}
+
+{% block bottom_nav %}{% endblock %}

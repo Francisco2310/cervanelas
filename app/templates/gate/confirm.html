@@ -1,0 +1,69 @@
+{% extends "gate/base_gate.html" %}
+
+{% block title %}Confirmar entrada — {{ ticket.short_code }}{% endblock %}
+
+{% block content %}
+  <section class="py-2 space-y-5">
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe() }}
+      <div class="p-5 sm:p-6 space-y-5 text-center">
+        <div class="flex flex-col items-center gap-2">
+          {{ ui.crest(settings=settings, size="sm", variant="mark") }}
+          {{ ui.badge("Ingresso válido", "ok") }}
+          <h1 class="font-display text-display-lg-mobile text-fg text-balance">
+            Deseja utilizar o ingresso?
+          </h1>
+        </div>
+
+        <div class="rounded-lg bg-surface-inverse border border-brand-gold/40 p-5 space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-white/75">
+            Código do ingresso
+          </p>
+          <p class="font-mono text-2xl sm:text-3xl font-semibold tracking-wider text-brand-gold tabular-nums">
+            {{ ticket.short_code }}
+          </p>
+          <p class="text-body-sm text-white/80">
+            Ingresso ao portador • Sem nome de titular
+          </p>
+        </div>
+
+        <div class="rounded-md bg-status-warn-bg border border-status-warn-border px-4 py-3 flex items-center justify-center gap-2.5 text-left">
+          {{ ui.icon("badge", "text-2xl text-status-warn shrink-0") }}
+          <p class="text-body-sm font-bold text-fg">
+            Confira documento oficial com foto (18+) antes de liberar a entrada.
+          </p>
+        </div>
+
+        <form method="post" action="/equipe/confirmar/{{ ticket.token }}" class="space-y-3">
+          {{ ui.csrf_input(csrf_token) }}
+          {{ ui.button(
+            "Sim, liberar entrada",
+            variant="primary",
+            size="gate",
+            type="submit",
+            icon_name="check_circle",
+            full_width=True
+          ) }}
+        </form>
+
+        {{ ui.button(
+          "Cancelar",
+          variant="secondary",
+          size="gate",
+          href="/equipe/leitor",
+          icon_name="arrow_back",
+          full_width=True
+        ) }}
+
+        <div class="pt-1">
+          <a
+            href="/t/{{ ticket.token }}?publico=1"
+            class="text-body-sm text-fg-muted hover:text-accent-fg underline"
+          >
+            Ver status público
+          </a>
+        </div>
+      </div>
+    {% endcall %}
+  </section>
+{% endblock %}

@@ -358,48 +358,70 @@
 {%- endmacro %}
 
 
-{% macro gate_result(settings, result="ok", short_code="SK-XXXX-XXXX", message=None, timestamp=None, action_label="Ler próximo ingresso", action_href="#") -%}
+{% macro gate_result(settings, result="ok", short_code="SK-XXXX-XXXX", message=None, timestamp=None, action_label="Ler próximo ingresso", action_href="/equipe/leitor") -%}
   {% set presets = {
     "ok": {
       "bg": "bg-status-ok-bg border-status-ok-border",
       "text": "text-status-ok",
       "icon": "check_circle",
       "title": "Entrada liberada",
-      "desc": "Ingresso validado agora. Confira documento com foto (18+)."
+      "desc": "Ingresso validado agora. Confira documento com foto (18+).",
+      "badge": "VALIDADO",
+      "badge_tone": "ok"
     },
     "used": {
       "bg": "bg-status-warn-bg border-status-warn-border",
       "text": "text-status-warn",
       "icon": "warning",
       "title": "Já utilizado",
-      "desc": "Este ingresso já foi registrado anteriormente."
+      "desc": "Este ingresso já foi registrado anteriormente.",
+      "badge": "DUPLICADO",
+      "badge_tone": "warn"
     },
     "invalid": {
       "bg": "bg-status-danger-bg border-status-danger-border",
       "text": "text-status-danger",
       "icon": "block",
       "title": "Ingresso inválido",
-      "desc": "Código não encontrado, cancelado ou reembolsado."
+      "desc": "Código não encontrado, cancelado ou reembolsado.",
+      "badge": "BLOQUEADO",
+      "badge_tone": "danger"
     }
   } %}
   {% set cfg = presets.get(result, presets["invalid"]) %}
-  <div class="rounded-lg border-2 p-5 text-center space-y-4 {{ cfg.bg }}">
-    <div class="flex flex-col items-center gap-2">
-      {{ crest(settings=settings, size="sm", variant="mark") }}
+  <div class="rounded-lg border-2 p-5 sm:p-6 text-center space-y-5 {{ cfg.bg }}" role="status" aria-live="polite">
+    <div class="flex flex-col items-center gap-2.5">
+      <div class="flex items-center gap-2">
+        {{ crest(settings=settings, size="sm", variant="mark") }}
+        {{ badge(cfg.badge, cfg.badge_tone) }}
+      </div>
       <span class="{{ cfg.text }} inline-flex">
-        {{ icon(cfg.icon, "text-5xl") }}
+        {{ icon(cfg.icon, "text-6xl") }}
       </span>
-      <h3 class="font-display text-2xl {{ cfg.text }}">{{ cfg.title }}</h3>
-      <p class="text-body-md text-fg">{{ message or cfg.desc }}</p>
+      <h1 class="font-display text-display-lg-mobile sm:text-3xl {{ cfg.text }} leading-tight">{{ cfg.title }}</h1>
+      <p class="text-body-md font-bold text-fg">{{ message or cfg.desc }}</p>
     </div>
 
-    <div class="rounded bg-surface/80 border border-line px-3 py-2 inline-flex items-center gap-2">
-      <span class="text-body-sm text-fg-muted">Código</span>
-      <span class="font-mono text-mono-md text-fg tabular-nums">{{ short_code }}</span>
+    <div class="rounded-md bg-surface-inverse px-4 py-3 inline-flex items-center gap-2.5 border border-brand-gold/30">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-white/75">Código</span>
+      <span class="font-mono text-lg font-semibold tracking-wider text-brand-gold tabular-nums">{{ short_code }}</span>
     </div>
+
+    {% if result == "ok" %}
+      <div class="rounded-md bg-surface/90 border border-status-ok-border px-3.5 py-2.5 flex items-center justify-center gap-2 text-body-sm font-bold text-fg">
+        {{ icon("badge", "text-lg text-status-ok") }}
+        <span>Confira documento oficial com foto (18+)</span>
+      </div>
+    {% endif %}
 
     {% if timestamp %}
-      <p class="font-mono text-mono-sm text-fg-muted">Registro: {{ timestamp }}</p>
+      <p class="font-mono text-mono-sm text-fg">
+        {% if result == "used" %}
+          Primeiro uso em: <strong class="font-semibold">{{ timestamp }}</strong>
+        {% else %}
+          Registro: {{ timestamp }}
+        {% endif %}
+      </p>
     {% endif %}
 
     {{ button(action_label, variant="primary", size="gate", icon_name="qr_code_scanner", href=action_href, full_width=True) }}

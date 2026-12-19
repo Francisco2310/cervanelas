@@ -1,0 +1,68 @@
+{% extends "gate/base_gate.html" %}
+
+{% block title %}Área da equipe — {{ event_config.republic_name }}{% endblock %}
+
+{% block content %}
+  <section class="py-4 space-y-6">
+    <div class="flex flex-col items-center text-center space-y-3">
+      {{ ui.crest(settings=settings, size="lg", variant="full") }}
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+          Portaria • {{ event_config.event_name }}
+        </p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Área da equipe</h1>
+        <p class="text-body-md text-fg-muted max-w-xs mx-auto">
+          Digite o PIN do evento uma vez neste aparelho para liberar o leitor de QR.
+        </p>
+      </div>
+    </div>
+
+    {% if error_message %}
+      {{ ui.alert(
+        message=error_message,
+        tone="warn" if is_blocked else "danger",
+        title="Acesso bloqueado temporariamente" if is_blocked else "PIN não confirmado"
+      ) }}
+    {% endif %}
+
+    {% call ui.card(class="p-5 space-y-5") %}
+      <form method="post" action="/equipe" class="space-y-5" novalidate>
+        {{ ui.csrf_input(csrf_token) }}
+
+        <div class="space-y-1.5">
+          <label for="field-pin" class="block text-label-lg text-fg text-center">
+            PIN do evento
+          </label>
+          <input
+            id="field-pin"
+            name="pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            placeholder="••••••"
+            required
+            {% if is_blocked %}disabled{% endif %}
+            class="w-full rounded-md border bg-surface px-4 py-4 font-mono text-2xl text-center tracking-[0.35em] text-fg placeholder:text-fg-muted/60 focus:outline-none focus:ring-2 focus:ring-accent {{ 'border-status-danger' if error_message else 'border-line-strong focus:border-accent' }}"
+          />
+          <p class="text-body-sm text-fg-muted text-center">
+            Após 5 tentativas incorretas, o aparelho fica bloqueado por 5 minutos.
+          </p>
+        </div>
+
+        {{ ui.button(
+          "Entrar na portaria",
+          variant="primary",
+          size="gate",
+          type="submit",
+          icon_name="qr_code_scanner",
+          full_width=True,
+          disabled=is_blocked
+        ) }}
+      </form>
+    {% endcall %}
+
+    <p class="text-center text-body-sm text-fg-muted">
+      A sessão permanece ativa neste aparelho até que o PIN seja trocado no painel administrativo.
+    </p>
+  </section>
+{% endblock %}

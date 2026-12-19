@@ -1,0 +1,257 @@
+{% extends "gate/base_gate.html" %}
+
+{% block title %}Leitor de QR — Portaria {{ event_config.event_name }}{% endblock %}
+
+{% block head_extra %}
+  <script src="/static/js/html5-qrcode.min.js" defer></script>
+{% endblock %}
+
+{% block content %}
+  <section class="space-y-5">
+    <div class="flex items-start justify-between gap-3">
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+          Check-in ativo
+        </p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Leitor de QR</h1>
+      </div>
+      {{ ui.badge("18+ c/ foto", "gold") }}
+    </div>
+
+    {% if error_message %}
+      {{ ui.alert(message=error_message, tone="danger", title="Não foi possível abrir o ingresso") }}
+    {% endif %}
+
+    <div
+      id="insecure-context-notice"
+      class="hidden"
+    >
+      {{ ui.alert(
+        message="A câmera embutida no navegador exige HTTPS ou localhost. Mesmo assim, você pode apontar a câmera nativa do celular para o QR do ingresso (este aparelho já está autorizado como equipe) ou digitar o código curto abaixo.",
+        tone="warn",
+        title="Câmera no navegador indisponível neste endereço"
+      ) }}
+    </div>
+
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-4 space-y-4">
+        <div
+          id="qr-reader"
+          class="w-full min-h-[260px] rounded-md overflow-hidden bg-surface-inverse border border-line-strong flex items-center justify-center text-center text-white/75"
+        >
+          <div class="p-6 space-y-2" id="qr-reader-placeholder">
+            {{ ui.icon("qr_code_scanner", "text-5xl text-brand-gold") }}
+            <p class="text-body-sm">Iniciando câmera traseira…</p>
+          </div>
+        </div>
+
+        <p id="scanner-status" class="text-body-sm text-fg-muted text-center" role="status" aria-live="polite">
+          Aponte a câmera para o QR code do ingresso.
+        </p>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            id="btn-toggle-scanner"
+            class="inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-4 py-3.5 min-h-[52px] text-label-lg text-fg hover:border-accent hover:text-accent-fg transition-colors"
+          >
+            {{ ui.icon("cameraswitch", "text-xl") }}
+            <span id="btn-toggle-scanner-label">Pausar câmera</span>
+          </button>
+          <a
+            href="#manual-code-form"
+            class="inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-4 py-3.5 min-h-[52px] text-label-lg text-fg hover:border-accent hover:text-accent-fg transition-colors"
+          >
+            {{ ui.icon("keyboard", "text-xl") }}
+            <span>Digitar código</span>
+          </a>
+        </div>
+      </div>
+    {% endcall %}
+
+    {% call ui.card(class="p-4 space-y-3") %}
+      <div class="flex items-center gap-2">
+        {{ ui.icon("keyboard", "text-xl text-accent-fg") }}
+        <h2 class="text-title-md text-fg">Validar por código curto</h2>
+      </div>
+      <p class="text-body-sm text-fg-muted">
+        Use se o QR estiver danificado ou a câmera não abrir. Aceita <span class="font-mono">SK-XXXX-XXXX</span> ou os 8 caracteres.
+      </p>
+
+      <form id="manual-code-form" method="post" action="/equipe/buscar" class="space-y-3">
+        {{ ui.csrf_input(csrf_token) }}
+        <label for="field-code" class="sr-only">Código curto do ingresso</label>
+        <input
+          id="field-code"
+          name="code"
+          type="text"
+          value="{{ code_value or '' }}"
+          placeholder="SK-ABCD-2345"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          required
+          class="w-full rounded-md border border-line-strong bg-surface px-4 py-3.5 font-mono text-lg text-center uppercase tracking-wider text-fg placeholder:text-fg-muted/60 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
+        />
+        {{ ui.button(
+          "Buscar ingresso",
+          variant="primary",
+          size="gate",
+          type="submit",
+          icon_name="search",
+          full_width=True
+        ) }}
+      </form>
+    {% endcall %}
+
+    <form method="post" action="/equipe/sair" class="pt-2">
+      {{ ui.csrf_input(csrf_token) }}
+      {{ ui.button(
+        "Bloquear este aparelho (sair)",
+        variant="secondary",
+        size="md",
+        type="submit",
+        icon_name="lock",
+        full_width=True
+      ) }}
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var readerEl = document.getElementById("qr-reader");
+      var placeholderEl = document.getElementById("qr-reader-placeholder");
+      var statusEl = document.getElementById("scanner-status");
+      var toggleBtn = document.getElementById("btn-toggle-scanner");
+      var toggleLabel = document.getElementById("btn-toggle-scanner-label");
+      var insecureNotice = document.getElementById("insecure-context-notice");
+
+      var scanner = null;
+      var running = false;
+      var redirected = false;
+
+      function setStatus(msg) {
+        if (statusEl) statusEl.textContent = msg;
+      }
+
+      function updateToggleButton() {
+        if (!toggleLabel) return;
+        toggleLabel.textContent = running ? "Pausar câmera" : "Ativar câmera";
+      }
+
+      function extractTicketPath(rawText) {
+        if (!rawText) return null;
+        var text = String(rawText).trim();
+        var match = text.match(/\/t\/([^/?#]+)/);
+        if (match && match[1]) {
+          return "/t/" + encodeURIComponent(decodeURIComponent(match[1]));
+        }
+        if (/^[A-Za-z0-9_-]{20,128}$/.test(text) && !text.toUpperCase().startsWith("SK-")) {
+          return "/t/" + encodeURIComponent(text);
+        }
+        return null;
+      }
+
+      function onScanSuccess(decodedText) {
+        if (redirected) return;
+        var target = extractTicketPath(decodedText);
+        if (!target) {
+          setStatus("QR lido não pertence a um ingresso válido.");
+          return;
+        }
+        redirected = true;
+        setStatus("Ingresso identificado! Abrindo confirmação…");
+        if (scanner && running) {
+          scanner.stop().catch(function () {}).finally(function () {
+            window.location.href = target;
+          });
+        } else {
+          window.location.href = target;
+        }
+      }
+
+      function startScanner() {
+        if (!window.isSecureContext) {
+          if (insecureNotice) insecureNotice.classList.remove("hidden");
+          setStatus("Câmera embutida requer HTTPS ou localhost. Use a câmera nativa ou digite o código.");
+          if (placeholderEl) placeholderEl.classList.remove("hidden");
+          running = false;
+          updateToggleButton();
+          return;
+        }
+
+        if (typeof window.Html5Qrcode === "undefined") {
+          setStatus("Biblioteca de câmera não carregada. Digite o código curto abaixo.");
+          return;
+        }
+
+        if (!scanner) {
+          scanner = new window.Html5Qrcode("qr-reader");
+        }
+        if (placeholderEl) placeholderEl.classList.add("hidden");
+        setStatus("Abrindo câmera traseira…");
+
+        scanner
+          .start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            onScanSuccess,
+            function () {}
+          )
+          .then(function () {
+            running = true;
+            updateToggleButton();
+            setStatus("Aponte a câmera para o QR code do ingresso.");
+          })
+          .catch(function () {
+            running = false;
+            updateToggleButton();
+            setStatus("Permita o acesso à câmera ou digite o código curto abaixo.");
+            if (placeholderEl && readerEl) placeholderEl.classList.remove("hidden");
+          });
+      }
+
+      function stopScanner() {
+        if (!scanner || !running) {
+          running = false;
+          updateToggleButton();
+          return;
+        }
+        scanner
+          .stop()
+          .then(function () {
+            running = false;
+            updateToggleButton();
+            setStatus("Câmera pausada.");
+          })
+          .catch(function () {
+            running = false;
+            updateToggleButton();
+          });
+      }
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", function () {
+          if (running) {
+            stopScanner();
+          } else {
+            redirected = false;
+            startScanner();
+          }
+        });
+      }
+
+      window.addEventListener("DOMContentLoaded", function () {
+        if (!window.isSecureContext) {
+          if (insecureNotice) insecureNotice.classList.remove("hidden");
+          setStatus("Câmera embutida requer HTTPS ou localhost. Use a câmera nativa ou digite o código.");
+          return;
+        }
+        startScanner();
+      });
+    })();
+  </script>
+{% endblock %}

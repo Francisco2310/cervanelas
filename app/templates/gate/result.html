@@ -1,0 +1,28 @@
+{% extends "gate/base_gate.html" %}
+
+{% block title %}
+  {% if result == "ok" %}Entrada liberada{% elif result == "used" %}Já utilizado{% else %}Ingresso inválido{% endif %} — Portaria
+{% endblock %}
+
+{% block content %}
+  <section class="py-2 space-y-5">
+    {{ ui.gate_result(
+      settings=settings,
+      result=result,
+      short_code=short_code,
+      message=message,
+      timestamp=timestamp_brt,
+      action_label="Ler próximo ingresso",
+      action_href="/equipe/leitor"
+    ) }}
+
+    <div class="text-center">
+      <a
+        href="/equipe/leitor#manual-code-form"
+        class="text-body-sm font-bold text-fg-muted hover:text-accent-fg underline"
+      >
+        Digitar outro código curto
+      </a>
+    </div>
+  </section>
+{% endblock %}
