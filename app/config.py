@@ -1,0 +1,50 @@
+"""Application configuration loaded from environment variables / .env."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+APP_DIR = ROOT_DIR / "app"
+STATIC_DIR = APP_DIR / "static"
+TEMPLATES_DIR = APP_DIR / "templates"
+
+
+class Settings(BaseSettings):
+    """Typed runtime settings."""
+
+    model_config = SettingsConfigDict(
+        env_file=str(ROOT_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: Literal["dev", "test", "prod"] = "dev"
+    base_url: str = "http://localhost:8000"
+    secret_key: str = "troque-esta-chave"
+    database_url: str = "sqlite:///./data/app.db"
+
+    # Brand asset paths relative to app/static/
+    brand_logo_light: str = "brand/brasao-claro.svg"
+    brand_logo_dark: str = "brand/brasao-escuro.svg"
+    brand_mark: str = "brand/marca.svg"
+    brand_mark_dark: str = "brand/marca-escura.svg"
+    brand_mark_png: str = "brand/marca-512.png"
+    brand_favicon: str = "brand/favicon.svg"
+
+    @property
+    def is_dev(self) -> bool:
+        return self.app_env == "dev"
+
+    @property
+    def brand_mark_png_path(self) -> Path:
+        return STATIC_DIR / self.brand_mark_png
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
