@@ -28,6 +28,23 @@ class Settings(BaseSettings):
     secret_key: str = "troque-esta-chave"
     database_url: str = "sqlite:///./data/app.db"
 
+    # Session, CSRF, and legal acceptance settings
+    session_cookie_name: str = "sk_session"
+    session_max_age_seconds: int = 1209600  # 14 days
+    csrf_cookie_name: str = "sk_csrf"
+    terms_version: str = "1.0"
+    password_reset_ttl_minutes: int = 60  # 1 hour (RF04)
+
+    # Email provider settings (console allowed only in dev/test)
+    email_provider: Literal["console", "smtp", "resend"] = "console"
+    email_from: str = "República Só Kanelas <nao-responda@localhost>"
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = True
+    resend_api_key: str = ""
+
     # Brand asset paths relative to app/static/
     brand_logo_light: str = "brand/brasao-claro.svg"
     brand_logo_dark: str = "brand/brasao-escuro.svg"
