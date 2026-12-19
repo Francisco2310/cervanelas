@@ -100,3 +100,49 @@ def test_compiled_css_and_icons_have_explicit_dimensions() -> None:
         res = client.get("/")
     assert res.status_code == 200
     assert 'width="1em" height="1em"' in res.text
+
+
+def test_dark_mode_inverse_surface_and_featured_templates() -> None:
+    import re
+
+    root = Path(__file__).resolve().parents[1]
+    css_src = (root / "app" / "static" / "src" / "app.css").read_text(encoding="utf-8")
+
+    dark_match = re.search(r"\.dark\s*\{([^}]*)\}", css_src, re.DOTALL)
+    assert dark_match, "Bloco .dark não encontrado em app/static/src/app.css"
+    dark_block = dark_match.group(1)
+
+    surface_inv_match = re.search(r"--sk-surface-inverse\s*:\s*([^;]+);", dark_block)
+    assert surface_inv_match, "--sk-surface-inverse não encontrado no bloco .dark"
+    surface_inv_val = surface_inv_match.group(1).strip().lower()
+    assert surface_inv_val not in {"#fff", "#ffffff", "white"}, (
+        f"--sk-surface-inverse no tema escuro não pode ser branco: {surface_inv_val}"
+    )
+
+    fg_inv_match = re.search(r"--sk-fg-inverse\s*:\s*([^;]+);", dark_block)
+    assert fg_inv_match, "--sk-fg-inverse não encontrado no bloco .dark"
+    assert fg_inv_match.group(1).strip().lower() in {"#ffffff", "#fff"}, (
+        f"--sk-fg-inverse no tema escuro deve ser #FFFFFF: {fg_inv_match.group(1).strip()}"
+    )
+
+    templates_dir = root / "app" / "templates"
+    offenders = [
+        str(p.relative_to(root))
+        for p in templates_dir.rglob("*.html")
+        if "text-fg-inverse/" in p.read_text(encoding="utf-8")
+    ]
+    assert not offenders, f"Templates usando text-fg-inverse/ (não compilado no Tailwind v3): {offenders}"
+
+    with TestClient(app) as client:
+        home_res = client.get("/")
+        lineup_res = client.get("/lineup")
+
+    assert home_res.status_code == 200
+    assert lineup_res.status_code == 200
+
+    assert re.search(r'class="font-mono text-mono-sm text-white">\{\{foto_hero\}\}</span>', home_res.text), (
+        "Hero de GET / deve renderizar {{foto_hero}} com text-white"
+    )
+    assert re.search(r'class="font-mono text-mono-sm text-white">\{\{foto_palco\}\}</span>', lineup_res.text), (
+        "Hero de GET /lineup deve renderizar {{foto_palco}} com text-white"
+    )
