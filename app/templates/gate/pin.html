@@ -61,6 +61,15 @@
       </form>
     {% endcall %}
 
+    {{ ui.button(
+      "Voltar para a página inicial",
+      variant="secondary",
+      size="md",
+      href="/",
+      icon_name="home",
+      full_width=True
+    ) }}
+
     <p class="text-center text-body-sm text-fg-muted">
       A sessão permanece ativa neste aparelho até que o PIN seja trocado no painel administrativo.
     </p>

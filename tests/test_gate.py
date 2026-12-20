@@ -338,3 +338,20 @@ def test_gate_csrf_and_malformed_tokens_do_not_500(client: TestClient) -> None:
     assert logout_res.status_code == 303
     assert logout_res.headers["location"] == "/equipe"
     assert client.get("/equipe/leitor", follow_redirects=False).status_code == 303
+
+
+def test_gate_header_and_pin_navigate_to_home(client: TestClient) -> None:
+    pin_page = client.get("/equipe", follow_redirects=False)
+    assert pin_page.status_code == 200
+    assert 'href="/"' in pin_page.text
+    assert 'aria-label="Ir para a página inicial"' in pin_page.text
+    assert "Voltar para a página inicial" in pin_page.text
+
+    _login_staff(client, "123456")
+    scanner_page = client.get("/equipe/leitor", follow_redirects=False)
+    assert scanner_page.status_code == 200
+    assert 'href="/"' in scanner_page.text
+    assert 'aria-label="Ir para a página inicial"' in scanner_page.text
+
+    home_res = client.get("/", follow_redirects=False)
+    assert home_res.status_code == 200

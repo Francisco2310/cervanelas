@@ -21,19 +21,36 @@
 {% block header %}
   <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line">
     <div class="max-w-lg mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <a href="/equipe/leitor" class="flex items-center gap-2.5 min-w-0">
+      <a href="/" aria-label="Ir para a página inicial" class="flex items-center gap-2.5 min-w-0">
         {{ ui.crest(settings=settings, size="sm", variant="mark") }}
         <div class="min-w-0 leading-tight">
           <div class="font-display text-sm tracking-wide text-accent-fg truncate uppercase">
-            Portaria
+            {{ event_config.republic_name }}
           </div>
           <div class="font-mono text-[11px] font-semibold tracking-wider text-fg-muted uppercase truncate">
-            {{ event_config.event_name }}
+            Portaria • {{ event_config.event_name }}
           </div>
         </div>
       </a>
       <div class="flex items-center gap-2 shrink-0">
-        {{ ui.badge("Equipe", "accent") }}
+        <a
+          href="/"
+          class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label-sm text-fg-muted hover:text-fg hover:border-line-strong transition-colors"
+          aria-label="Início"
+        >
+          {{ ui.icon("home", "text-base") }}
+          <span class="hidden sm:inline">Início</span>
+        </a>
+        {% if request.url.path not in ['/equipe', '/equipe/leitor'] %}
+          <a
+            href="/equipe/leitor"
+            class="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label-sm text-fg-muted hover:text-fg hover:border-line-strong transition-colors"
+            aria-label="Leitor"
+          >
+            {{ ui.icon("qr_code_scanner", "text-base") }}
+            <span class="hidden sm:inline">Leitor</span>
+          </a>
+        {% endif %}
         {{ ui.theme_toggle(compact=True) }}
       </div>
     </div>
