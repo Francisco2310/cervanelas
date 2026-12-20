@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 8 — Integração real com Mercado Pago (em revisão).
+> **Status atual:** Fase 9 — Deploy e preparação do evento (em revisão).
 
 ## Requisitos
 
@@ -178,6 +178,24 @@ Para criar e consultar uma ordem Pix de teste de **R$ 1,00** no sandbox:
 ```
 
 > Os valores de `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` nunca são exibidos nem gravados em log. Fora de `APP_ENV=dev`, o `FakePixProvider`, `/_estilo`, `/_dev/pagamentos/{id}/simular` e `simular_erro=1` permanecem bloqueados.
+
+## Deploy e preparação do evento (Fase 9)
+
+- **Guia completo (3 partes):** [docs/deploy-e-evento.md](docs/deploy-e-evento.md) — staging grátis (Render + Neon), virada para produção oficial e checklist do dia do evento.
+- **Painel de prontidão ao vivo:** `/admin/checklist` — verifica ambiente, HTTPS, `SECRET_KEY`, Mercado Pago/webhook, e-mail, admin/PIN, placeholders `{{...}}` e exibe a URL do webhook pronta para copiar.
+- **Sincronização manual RF12:** botão **"Sincronizar pendentes"** em `/admin` e `/admin/checklist` (`POST /admin/pedidos/reconciliar`).
+- **Verificador CLI (sem expor segredos):**
+
+```powershell
+.\.venv\Scripts\python.exe scripts\preflight_check.py --mode staging
+.\.venv\Scripts\python.exe scripts\preflight_check.py --mode prod
+```
+
+- **Migração e seed idempotentes:**
+
+```powershell
+.\.venv\Scripts\python.exe scripts\migrate_and_seed.py
+```
 
 ## Como rodar os testes
 
