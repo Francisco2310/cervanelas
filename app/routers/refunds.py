@@ -19,7 +19,8 @@ from app.services.refunds import (
     list_user_cancellable_items,
     request_tickets_refund,
 )
-from app.web import build_base_context, render_page, verify_csrf_token
+from app.services.security import verify_csrf_token
+from app.web import build_base_context, render_page
 
 router = APIRouter(tags=["refunds"])
 
@@ -129,7 +130,7 @@ def cancel_submit(
         return _login_redirect("/cancelar")
 
     settings = ctx["settings"]
-    if not verify_csrf_token(request, csrf_token, settings=settings):
+    if not verify_csrf_token(request.cookies.get(settings.csrf_cookie_name), csrf_token):
         ctx["error_title"] = "Sessão de formulário inválida"
         ctx["error_message"] = "Por segurança, recarregue a página e tente novamente."
         ctx["back_href"] = "/cancelar"
