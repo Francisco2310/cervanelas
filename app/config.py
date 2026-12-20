@@ -39,6 +39,16 @@ class Settings(BaseSettings):
     staff_cookie_name: str = "sk_staff"
     staff_initial_pin: str = "123456"
 
+    # Admin panel session and initial credentials (RF38)
+    admin_cookie_name: str = "sk_admin"
+    admin_session_max_age_seconds: int = 86400
+    admin_initial_user: str = "admin"
+    admin_initial_password: str = "admin123456"
+    admin_password_hash: str = ""
+
+    # Uploaded event photos directory (RF44)
+    uploads_dir: str = "data/uploads"
+
     # Email provider settings (console allowed only in dev/test)
     email_provider: Literal["console", "smtp", "resend"] = "console"
     email_from: str = "República Só Kanelas <nao-responda@localhost>"
@@ -68,6 +78,13 @@ class Settings(BaseSettings):
     @property
     def brand_mark_png_path(self) -> Path:
         return STATIC_DIR / self.brand_mark_png
+
+    @property
+    def resolved_uploads_dir(self) -> Path:
+        path = Path(self.uploads_dir)
+        if not path.is_absolute():
+            path = ROOT_DIR / path
+        return path
 
 
 @lru_cache

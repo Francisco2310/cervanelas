@@ -55,3 +55,6 @@ password_reset_rate_limiter = RateLimiter(max_attempts=3, window_seconds=600)
 
 # Staff gate PIN: max 5 failed attempts in 5 minutes (300s) per IP/device (RF23).
 staff_pin_rate_limiter = RateLimiter(max_attempts=5, window_seconds=300)
+
+# Admin login: max 5 failed attempts in 5 minutes (300s) per IP (RF38).
+admin_login_rate_limiter = RateLimiter(max_attempts=5, window_seconds=300)

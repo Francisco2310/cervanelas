@@ -129,6 +129,17 @@ def ensure_seed_data(session: Session) -> EventConfig:
         if settings.app_env != "prod" or initial_pin != "123456":
             config.pin_hash = hash_password(initial_pin)
 
+    if not (config.admin_user or "").strip():
+        config.admin_user = settings.admin_initial_user.strip() or "admin"
+
+    if not config.admin_password_hash:
+        env_hash = settings.admin_password_hash.strip()
+        initial_password = settings.admin_initial_password.strip()
+        if env_hash:
+            config.admin_password_hash = env_hash
+        elif initial_password and (settings.app_env != "prod" or initial_password != "admin123456"):
+            config.admin_password_hash = hash_password(initial_password)
+
     session.commit()
     return config
 
