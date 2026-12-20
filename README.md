@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 7 — Painel administrativo (em revisão).
+> **Status atual:** Fase 8 — Integração real com Mercado Pago (em revisão).
 
 ## Requisitos
 
@@ -85,8 +85,13 @@ Rotas disponíveis:
 | `EMAIL_FROM` | `República Só Kanelas <nao-responda@localhost>` | Remetente dos e-mails transacionais |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_USE_TLS` | `smtp.gmail.com` / `587` / vazio / vazio / `true` | Configuração SMTP real |
 | `RESEND_API_KEY` | vazio | Chave da API Resend quando `EMAIL_PROVIDER=resend` |
-| `PAYMENT_PROVIDER` | `fake` | `fake` (somente `dev`/`test`) ou `mercadopago` (Fase 8) |
+| `PAYMENT_PROVIDER` | `fake` | `fake` (somente `dev`/`test`) ou `mercadopago` |
 | `WEBHOOK_SECRET` | `dev-webhook-secret-troque` | Segredo HMAC-SHA256 para validar webhooks simulados |
+| `MP_API_MODE` | `orders` | `orders` (Orders API `/v1/orders`, padrão D14) ou `payments` (legada `/v1/payments`) |
+| `MP_ACCESS_TOKEN` | vazio | Credencial de teste ou produção do Mercado Pago |
+| `MP_WEBHOOK_SECRET` | vazio | Assinatura secreta do painel Webhooks do Mercado Pago (`x-signature`) |
+| `MP_API_BASE_URL` | `https://api.mercadopago.com` | URL base da API do Mercado Pago |
+| `MP_TIMEOUT_SECONDS` | `15.0` | Timeout das requisições HTTP para o Mercado Pago |
 | `STAFF_COOKIE_NAME` | `sk_staff` | Nome do cookie assinado da sessão de portaria (`pin_version`, sem expiração por tempo) |
 | `STAFF_INITIAL_PIN` | `123456` | PIN inicial gravado em `event_config.pin_hash` apenas se estiver vazio (em `prod`, valor padrão `"123456"` é recusado) |
 | `ADMIN_COOKIE_NAME` | `sk_admin` | Nome do cookie assinado da sessão administrativa |
@@ -144,6 +149,35 @@ Credenciais iniciais em desenvolvimento (`APP_ENV=dev`): usuário **`admin`**, s
 - `GET /admin/conteudo` — edição de textos da Home, contatos, gestão de line-up (adicionar/remover) e upload seguro de fotos (`hero`, `stage`, `bar`; JPG/PNG/WEBP até 5 MB; entrega via `GET /uploads/{filename}`).
 - `GET /admin/entradas` — log cronológico de validações da portaria com contadores e filtros (`ok`, `used`, `invalid`, código curto).
 - `GET/POST /admin/senha` — troca de senha do admin (invalida imediatamente sessões antigas).
+
+## Integração com Mercado Pago (Fase 8 — Orders API)
+
+Por padrão, o projeto roda com `PAYMENT_PROVIDER=fake` (sem exigir credenciais). Para ativar a integração real/sandbox com o Mercado Pago sobre a **Orders API (`/v1/orders`, decisão D14)**:
+
+1. No painel de desenvolvedores do Mercado Pago, copie o **Access Token** (sandbox ou produção) e a **Assinatura secreta** do webhook.
+2. Configure o `.env`:
+
+```env
+PAYMENT_PROVIDER=mercadopago
+MP_API_MODE=orders
+MP_ACCESS_TOKEN=<SEU_ACCESS_TOKEN>
+MP_WEBHOOK_SECRET=<SUA_ASSINATURA_SECRETA>
+```
+
+3. No painel **Webhooks** do Mercado Pago, aponte a URL para `https://<SEU_DOMINIO>/webhooks/pagamentos` e habilite o evento **Order** (ou **Payments**, se usar `MP_API_MODE=payments`).
+4. Valide a configuração localmente sem expor segredos:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\verify_mp_sandbox.py
+```
+
+Para criar e consultar uma ordem Pix de teste de **R$ 1,00** no sandbox:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\verify_mp_sandbox.py --criar-pix-teste
+```
+
+> Os valores de `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` nunca são exibidos nem gravados em log. Fora de `APP_ENV=dev`, o `FakePixProvider`, `/_estilo`, `/_dev/pagamentos/{id}/simular` e `simular_erro=1` permanecem bloqueados.
 
 ## Como rodar os testes
 
