@@ -53,6 +53,14 @@ def mask_cpf(cpf_digits: str) -> str:
     return f"***.{digits[3:6]}.{digits[6:9]}-**"
 
 
+def format_cpf(cpf_digits: str) -> str:
+    """Format an 11-digit CPF as XXX.XXX.XXX-XX for admin/export display."""
+    digits = normalize_cpf(cpf_digits)
+    if len(digits) != 11:
+        return cpf_digits or ""
+    return f"{digits[0:3]}.{digits[3:6]}.{digits[6:9]}-{digits[9:11]}"
+
+
 def calculate_age(birth_date: date, today: date | None = None) -> int:
     """Calculate completed age in years, handling Feb 29 birthdays correctly."""
     ref = today or date.today()

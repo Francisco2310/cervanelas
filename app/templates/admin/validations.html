@@ -74,14 +74,14 @@
                 {% set v_label, v_tone = v_map.get(v.result, (v.result, "neutral")) %}
                 <tr class="border-b border-line last:border-0 hover:bg-surface-low/60">
                   <td class="px-4 py-3 font-mono text-mono-sm text-fg-muted whitespace-nowrap">
-                    {{ v.validated_at | brt }}
+                    {{ v.created_at | brt }}
                   </td>
                   <td class="px-4 py-3 font-mono text-mono-sm font-semibold text-fg whitespace-nowrap">
-                    {{ v.ticket.short_code if v.ticket else "—" }}
+                    {{ v.ticket.short_code if v.ticket else v.token_or_code }}
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">{{ ui.badge(v_label, v_tone) }}</td>
                   <td class="px-4 py-3 font-mono text-[12px] text-fg-muted max-w-[260px] truncate">
-                    {{ v.device_info or "—" }}
+                    {{ v.device or "—" }}
                   </td>
                   <td class="px-4 py-3 font-mono text-mono-sm whitespace-nowrap">
                     {% if v.ticket %}

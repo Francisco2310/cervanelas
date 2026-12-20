@@ -36,8 +36,8 @@ from app.services.orders import get_latest_payment
 from app.services.payments import get_payment_provider
 from app.services.rate_limit import admin_login_rate_limiter
 from app.services.refunds import admin_manual_ticket_refund, compute_ticket_refund_amount
-from app.services.security import hash_password, verify_password
-from app.web import build_base_context, get_client_ip, render_page, verify_csrf_token
+from app.services.security import hash_password, verify_csrf_token, verify_password
+from app.web import build_base_context, get_client_ip, render_page
 
 router = APIRouter()
 
@@ -79,7 +79,8 @@ def _require_admin_html(request: Request, db: Session) -> tuple[EventConfig, Red
 
 
 def _ensure_csrf(request: Request, csrf_token: str) -> None:
-    if not verify_csrf_token(request, csrf_token):
+    settings = get_settings()
+    if not verify_csrf_token(request.cookies.get(settings.csrf_cookie_name), csrf_token):
         raise HTTPException(status_code=403, detail="Token de segurança (CSRF) inválido.")
 
 
@@ -147,7 +148,7 @@ def admin_login_submit(
     valid = (
         bool(config.admin_password_hash)
         and clean_user == expected_user
-        and verify_password(password, config.admin_password_hash)
+        and verify_password(config.admin_password_hash, password)
     )
     if not valid:
         admin_login_rate_limiter.record(rate_key)
@@ -195,14 +196,14 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db)) -> Response
         db.scalars(
             select(Validation)
             .options(selectinload(Validation.ticket))
-            .order_by(Validation.validated_at.desc(), Validation.id.desc())
+            .order_by(Validation.created_at.desc(), Validation.id.desc())
             .limit(8)
         ).all()
     )
     ctx["admin_using_default_password"] = (
         settings.app_env != "prod"
         and bool(config.admin_password_hash)
-        and verify_password("admin123456", config.admin_password_hash)
+        and verify_password(config.admin_password_hash, "admin123456")
     )
     return render_page(request, "admin/dashboard.html", ctx)
 
@@ -724,7 +725,7 @@ def admin_validations_log(
         else:
             stmt = stmt.where(Ticket.short_code.ilike(f"%{clean_q}%"))
 
-    stmt = stmt.order_by(Validation.validated_at.desc(), Validation.id.desc()).limit(250)
+    stmt = stmt.order_by(Validation.created_at.desc(), Validation.id.desc()).limit(250)
     validations = list(db.scalars(stmt).all())
 
     ctx = build_base_context(request, db)
@@ -766,7 +767,7 @@ def admin_password_submit(
     if redirect_resp is not None:
         return redirect_resp
 
-    if not verify_password(current_password, config.admin_password_hash):
+    if not verify_password(config.admin_password_hash, current_password):
         return _redirect_with_flash("/admin/senha", error="A senha atual está incorreta.")
     if len(new_password) < 8:
         return _redirect_with_flash(

@@ -185,10 +185,10 @@
                   {% set v_label, v_tone = v_map.get(val.result, (val.result, "neutral")) %}
                   <tr class="border-b border-line last:border-0">
                     <td class="px-4 py-2.5 font-mono text-mono-sm text-fg-muted whitespace-nowrap">
-                      {{ val.validated_at | brt }}
+                      {{ val.created_at | brt }}
                     </td>
                     <td class="px-4 py-2.5 font-mono text-mono-sm text-fg whitespace-nowrap">
-                      {{ val.ticket.short_code if val.ticket else "—" }}
+                      {{ val.ticket.short_code if val.ticket else val.token_or_code }}
                     </td>
                     <td class="px-4 py-2.5">{{ ui.badge(v_label, v_tone) }}</td>
                   </tr>
