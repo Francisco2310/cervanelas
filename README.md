@@ -114,6 +114,14 @@ Para abrir os ingressos e testar a leitura do QR code em 2 celulares diferentes 
 3. Em modo `APP_ENV=dev`, quando `BASE_URL` aponta para `localhost`/`127.0.0.1`, os QR codes e links de compartilhamento gerados pela requisição via IP local usam automaticamente o mesmo IP da rede.
 4. **Testar portaria no celular:** abra `http://<SEU_IP>:8000/equipe`, informe o PIN inicial (`123456` em dev). Como o navegador bloqueia a câmera embutida em `http://` (não-HTTPS), você pode usar a **câmera nativa do celular** apontando para o QR (ela abre `/t/{token}` direto na tela de confirmação porque o cookie da equipe está ativo) ou digitar o código curto `SK-XXXX-XXXX` em `/equipe/leitor`. Em produção com HTTPS, o leitor embutido funciona diretamente no navegador.
 
+## Cancelamento e reembolso (Fase 6)
+
+- `GET /cancelar` — seleção individual de ingressos elegíveis (aceita `?codigo=SK-XXXX-XXXX`). Se não houver ingressos elegíveis, exibe a tela de cancelamento indisponível.
+- `POST /cancelar` — processa o reembolso via `PaymentProvider.refund_payment`, invalida o ingresso imediatamente (`status='refunded'`, `refunded_at` gravado) e redireciona para a confirmação (PRG).
+- `GET /cancelar/solicitado?r=<ids>` — confirmação do reembolso solicitado com o prazo dinâmico `event_config.refund_eta` ("pode levar até ...").
+- `GET /cancelar/indisponivel` — regras e prazos configurados (`event_config.refund_days` e `event_config.cancellation_deadline`).
+- Em `APP_ENV=dev`, a tela `/cancelar` exibe um checkbox discreto **MODO DEV** (`simular_erro=1`) para testar o estado **Erro no reembolso** (`502`) mantendo os ingressos ativos.
+
 ## Como rodar os testes
 
 ```powershell
