@@ -111,8 +111,9 @@ def _configure_open_event(db_session_factory: sessionmaker[Session]) -> None:
 
 def test_format_mp_expiration_duration_variants() -> None:
     now = datetime(2026, 12, 19, 12, 0, 0, tzinfo=timezone.utc)
-    assert _format_mp_expiration_duration(now + timedelta(seconds=30), now=now) == "PT3M"
-    assert _format_mp_expiration_duration(now + timedelta(minutes=15), now=now) == "PT15M"
+    assert _format_mp_expiration_duration(now + timedelta(seconds=30), now=now) == "PT30M"
+    assert _format_mp_expiration_duration(now + timedelta(minutes=15), now=now) == "PT30M"
+    assert _format_mp_expiration_duration(now + timedelta(minutes=45), now=now) == "PT45M"
     assert _format_mp_expiration_duration(now + timedelta(hours=2), now=now) == "PT2H"
     assert _format_mp_expiration_duration(now + timedelta(hours=1, minutes=30), now=now) == "PT1H30M"
     assert _format_mp_expiration_duration(now + timedelta(days=1), now=now) == "P1D"
@@ -186,7 +187,7 @@ def test_orders_api_create_pix_charge_and_fallback_qr() -> None:
     assert body1["payer"]["identification"] == {"type": "CPF", "number": "11144477735"}
     tx_pay = body1["transactions"]["payments"][0]
     assert tx_pay["amount"] == "170.00"
-    assert tx_pay["expiration_time"] == "PT15M"
+    assert tx_pay["expiration_time"] == "PT30M"
     assert tx_pay["payment_method"] == {"id": "pix", "type": "bank_transfer"}
 
     assert res1.provider_payment_id == "ORD01ABC123"
@@ -729,6 +730,115 @@ def test_production_blocks_dev_routes_fake_provider_and_simular_erro(
         )
         assert resp.status_code == 303
         assert resp.headers["location"].startswith("/cancelar/solicitado?r=")
+
+
+def test_orders_api_retries_with_sandbox_testuser_email() -> None:
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        if len(captured) == 1:
+            return httpx.Response(
+                400,
+                json={
+                    "errors": [
+                        {
+                            "code": "invalid_payer_email",
+                            "message": "Email format is invalid for sandbox environment, must contains '@testuser.com'",
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(
+            201,
+            json={
+                "id": "ORD01SANDBOX1",
+                "status": "action_required",
+                "transactions": {
+                    "payments": [
+                        {
+                            "id": "PAY01SB1",
+                            "status": "action_required",
+                            "payment_method": {
+                                "id": "pix",
+                                "type": "bank_transfer",
+                                "qr_code": "000201SANDBOXPIX",
+                                "qr_code_base64": "U0FOREJPWA==",
+                            },
+                        }
+                    ]
+                },
+            },
+        )
+
+    provider = MercadoPagoProvider(_mp_settings(), transport=httpx.MockTransport(handler))
+    res = provider.create_pix_charge(_sample_charge_req())
+
+    assert len(captured) == 2
+    retry_body = json.loads(captured[1].content.decode("utf-8"))
+    assert retry_body["payer"] == {
+        "email": "test_payer_42@testuser.com",
+        "first_name": "APRO",
+    }
+    assert res.provider_payment_id == "ORD01SANDBOX1"
+    assert res.copy_paste_code == "000201SANDBOXPIX"
+
+
+def test_orders_api_friendly_error_messages_without_leaking_token() -> None:
+    secret_token = "TEST-super-secret-token-999"
+
+    # 401 unauthorized
+    def handler_401(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"message": f"invalid token {secret_token}"})
+
+    p401 = MercadoPagoProvider(
+        _mp_settings(app_env="dev", mp_access_token=secret_token),
+        transport=httpx.MockTransport(handler_401),
+    )
+    with pytest.raises(PaymentProviderError) as exc401:
+        p401.create_pix_charge(_sample_charge_req())
+    assert "401/403" in exc401.value.user_message
+    assert secret_token not in exc401.value.user_message
+
+    # Same collector/payer CPF or email
+    def handler_collector(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={"message": "Payer and collector cannot be the same user"},
+        )
+
+    p_col = MercadoPagoProvider(
+        _mp_settings(app_env="dev", mp_access_token=secret_token),
+        transport=httpx.MockTransport(handler_collector),
+    )
+    with pytest.raises(PaymentProviderError) as exc_col:
+        p_col.create_pix_charge(_sample_charge_req())
+    assert "mesmo CPF ou e-mail" in exc_col.value.user_message
+
+    # Generic 400 shows sanitized detail in dev, hides in prod
+    def handler_generic(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            400,
+            json={"errors": [{"code": "invalid_amount", "message": f"bad field {secret_token}"}]},
+        )
+
+    p_dev = MercadoPagoProvider(
+        _mp_settings(app_env="dev", mp_access_token=secret_token),
+        transport=httpx.MockTransport(handler_generic),
+    )
+    with pytest.raises(PaymentProviderError) as exc_dev:
+        p_dev.create_pix_charge(_sample_charge_req())
+    assert "HTTP 400" in exc_dev.value.user_message
+    assert "invalid_amount" in exc_dev.value.user_message
+    assert secret_token not in exc_dev.value.user_message
+
+    p_prod = MercadoPagoProvider(
+        _mp_settings(app_env="prod", mp_access_token=secret_token),
+        transport=httpx.MockTransport(handler_generic),
+    )
+    with pytest.raises(PaymentProviderError) as exc_prod:
+        p_prod.create_pix_charge(_sample_charge_req())
+    assert "invalid_amount" not in exc_prod.value.user_message
 
 
 @pytest.mark.skipif(

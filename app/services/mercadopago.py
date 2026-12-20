@@ -30,7 +30,7 @@ from app.services.payments import (
 logger = logging.getLogger(__name__)
 
 BRT_TZ = timezone(timedelta(hours=-3))
-MIN_EXPIRATION_MINUTES = 3
+MIN_EXPIRATION_MINUTES = 30
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -40,7 +40,7 @@ def _as_utc(dt: datetime) -> datetime:
 
 
 def _format_mp_expiration_duration(expires_at: datetime, now: datetime | None = None) -> str:
-    """Format expiration delta as ISO-8601 duration required by Orders API (min PT3M)."""
+    """Format expiration delta as ISO-8601 duration required by Orders API (min PT30M for Pix)."""
     ref = _as_utc(now) if now is not None else datetime.now(timezone.utc)
     target = _as_utc(expires_at)
     delta_seconds = (target - ref).total_seconds()
@@ -133,6 +133,85 @@ def _map_order_status(order_status: str, tx_status: str) -> PaymentStatus:
     return "pending"
 
 
+def _strip_env_value(value: str | None) -> str:
+    return (value or "").strip().strip('"').strip("'").strip()
+
+
+def _extract_mp_error_summary(response: httpx.Response, secret_token: str) -> str:
+    """Extract a concise, secret-safe error summary from a Mercado Pago HTTP response."""
+    parts: list[str] = []
+    try:
+        body = response.json()
+    except ValueError:
+        raw = (response.text or "").strip()
+        if raw:
+            parts.append(raw)
+    else:
+        if isinstance(body, dict):
+            msg = body.get("message")
+            err = body.get("error")
+            if msg:
+                parts.append(str(msg))
+            elif err:
+                parts.append(str(err))
+
+            errors_list = body.get("errors")
+            if isinstance(errors_list, list):
+                for item in errors_list[:3]:
+                    if isinstance(item, dict):
+                        code = item.get("code")
+                        imsg = item.get("message")
+                        details = item.get("details")
+                        detail_str = ""
+                        if isinstance(details, list) and details:
+                            detail_str = f" ({', '.join(str(d) for d in details[:2])})"
+                        piece = f"{code}: {imsg}{detail_str}" if code and imsg else str(imsg or code or "")
+                        if piece:
+                            parts.append(piece)
+
+            cause_list = body.get("cause")
+            if isinstance(cause_list, list):
+                for item in cause_list[:3]:
+                    if isinstance(item, dict):
+                        code = item.get("code")
+                        desc = item.get("description")
+                        piece = f"{code}: {desc}" if code and desc else str(desc or code or "")
+                        if piece:
+                            parts.append(piece)
+
+    summary = " | ".join(p for p in parts if p).strip()
+    if secret_token:
+        summary = summary.replace(secret_token, "[REDACTED]")
+    if len(summary) > 350:
+        summary = summary[:347] + "..."
+    return summary
+
+
+def _friendly_mp_create_error(status_code: int, summary: str, *, is_dev: bool) -> str:
+    lower = (summary or "").lower()
+    if status_code in (401, 403):
+        return (
+            "Credencial do Mercado Pago recusada (HTTP 401/403). "
+            "Verifique se colou o Access Token (e não a Public Key) em MP_ACCESS_TOKEN."
+        )
+    if "collector" in lower and ("payer" in lower or "same" in lower):
+        return (
+            "O Mercado Pago não permite gerar Pix para o mesmo CPF ou e-mail dono da conta "
+            "Mercado Pago. Teste comprando com outro CPF e e-mail."
+        )
+    if "pix" in lower and "key" in lower:
+        return (
+            "A conta Mercado Pago recebedora precisa ter pelo menos uma chave Pix ativa "
+            "cadastrada no app do Mercado Pago."
+        )
+    if is_dev and summary:
+        return f"Não foi possível gerar o código Pix no Mercado Pago (HTTP {status_code}: {summary})."
+    return (
+        "Não foi possível gerar o código Pix no Mercado Pago agora. "
+        "Tente novamente em instantes."
+    )
+
+
 def _map_legacy_payment_status(status: str) -> PaymentStatus:
     st = (status or "").strip().lower()
     if st == "approved":
@@ -160,7 +239,7 @@ class MercadoPagoProvider(PaymentProvider):
         return self._settings.mp_api_base_url.rstrip("/")
 
     def _require_access_token(self) -> str:
-        token = (self._settings.mp_access_token or "").strip()
+        token = _strip_env_value(self._settings.mp_access_token)
         if not token:
             raise PaymentProviderError(
                 "MP_ACCESS_TOKEN is not configured.",
@@ -209,7 +288,23 @@ class MercadoPagoProvider(PaymentProvider):
             return self._create_legacy_payment_pix(req)
         return self._create_order_pix(req)
 
+    def _post_order_request(self, payload: dict[str, Any]) -> httpx.Response:
+        headers = self._auth_headers(
+            idempotency_key=str(uuid.uuid4()),
+            json_content=True,
+        )
+        try:
+            with self._build_client() as client:
+                return client.post("/v1/orders", headers=headers, json=payload)
+        except httpx.HTTPError as exc:
+            logger.warning("Mercado Pago POST /v1/orders network error: %s", type(exc).__name__)
+            raise PaymentProviderError(
+                f"Mercado Pago network error: {type(exc).__name__}",
+                user_message="Falha de conexão com o Mercado Pago ao gerar o Pix. Tente novamente.",
+            ) from exc
+
     def _create_order_pix(self, req: PixChargeRequest) -> PixChargeResult:
+        token = self._require_access_token()
         amount = _quantize_amount(req.amount)
         first_name, last_name = _split_payer_name(req.payer_name)
         cpf_digits = _digits_only(req.payer_cpf)
@@ -243,27 +338,48 @@ class MercadoPagoProvider(PaymentProvider):
             },
         }
 
-        headers = self._auth_headers(
-            idempotency_key=str(uuid.uuid4()),
-            json_content=True,
-        )
-        try:
-            with self._build_client() as client:
-                response = client.post("/v1/orders", headers=headers, json=payload)
-        except httpx.HTTPError as exc:
-            logger.warning("Mercado Pago POST /v1/orders network error: %s", type(exc).__name__)
-            raise PaymentProviderError(
-                f"Mercado Pago network error: {type(exc).__name__}",
-                user_message="Falha de conexão com o Mercado Pago ao gerar o Pix. Tente novamente.",
-            ) from exc
+        response = self._post_order_request(payload)
+
+        # Sandbox Orders API requires payer email ending with @testuser.com.
+        if response.status_code in (400, 422):
+            summary = _extract_mp_error_summary(response, token)
+            lower_summary = summary.lower()
+            if "testuser.com" in lower_summary or "sandbox" in lower_summary:
+                logger.info(
+                    "Mercado Pago Sandbox detected for order_%s; retrying with @testuser.com payer.",
+                    req.order_id,
+                )
+                payload["payer"] = {
+                    "email": f"test_payer_{req.order_id}@testuser.com",
+                    "first_name": "APRO",
+                }
+                response = self._post_order_request(payload)
+
+        # Defensive fallback if the API rejects expiration_time for this account/mode.
+        if response.status_code in (400, 422):
+            summary = _extract_mp_error_summary(response, token)
+            if "expiration_time" in summary.lower():
+                logger.info(
+                    "Mercado Pago rejected expiration_time for order_%s; retrying with API default.",
+                    req.order_id,
+                )
+                tx_payment = payload["transactions"]["payments"][0]
+                tx_payment.pop("expiration_time", None)
+                response = self._post_order_request(payload)
 
         if response.status_code not in (200, 201):
-            logger.warning("Mercado Pago POST /v1/orders failed with status %s", response.status_code)
+            summary = _extract_mp_error_summary(response, token)
+            logger.warning(
+                "Mercado Pago POST /v1/orders failed (HTTP %s): %s",
+                response.status_code,
+                summary,
+            )
             raise PaymentProviderError(
                 f"Mercado Pago Orders API returned HTTP {response.status_code}",
-                user_message=(
-                    "Não foi possível gerar o código Pix no Mercado Pago agora. "
-                    "Tente novamente em instantes."
+                user_message=_friendly_mp_create_error(
+                    response.status_code,
+                    summary,
+                    is_dev=self._settings.is_dev,
                 ),
             )
 
@@ -290,7 +406,23 @@ class MercadoPagoProvider(PaymentProvider):
             expires_at=req.expires_at,
         )
 
+    def _post_legacy_payment_request(self, payload: dict[str, Any]) -> httpx.Response:
+        headers = self._auth_headers(
+            idempotency_key=str(uuid.uuid4()),
+            json_content=True,
+        )
+        try:
+            with self._build_client() as client:
+                return client.post("/v1/payments", headers=headers, json=payload)
+        except httpx.HTTPError as exc:
+            logger.warning("Mercado Pago POST /v1/payments network error: %s", type(exc).__name__)
+            raise PaymentProviderError(
+                f"Mercado Pago network error: {type(exc).__name__}",
+                user_message="Falha de conexão com o Mercado Pago ao gerar o Pix. Tente novamente.",
+            ) from exc
+
     def _create_legacy_payment_pix(self, req: PixChargeRequest) -> PixChargeResult:
+        token = self._require_access_token()
         amount = _quantize_amount(req.amount)
         first_name, last_name = _split_payer_name(req.payer_name)
         cpf_digits = _digits_only(req.payer_cpf)
@@ -315,29 +447,30 @@ class MercadoPagoProvider(PaymentProvider):
             },
         }
 
-        headers = self._auth_headers(
-            idempotency_key=str(uuid.uuid4()),
-            json_content=True,
-        )
-        try:
-            with self._build_client() as client:
-                response = client.post("/v1/payments", headers=headers, json=payload)
-        except httpx.HTTPError as exc:
-            logger.warning("Mercado Pago POST /v1/payments network error: %s", type(exc).__name__)
-            raise PaymentProviderError(
-                f"Mercado Pago network error: {type(exc).__name__}",
-                user_message="Falha de conexão com o Mercado Pago ao gerar o Pix. Tente novamente.",
-            ) from exc
+        response = self._post_legacy_payment_request(payload)
+
+        if response.status_code in (400, 422):
+            summary = _extract_mp_error_summary(response, token)
+            if "testuser.com" in summary.lower() or "sandbox" in summary.lower():
+                payload["payer"] = {
+                    "email": f"test_payer_{req.order_id}@testuser.com",
+                    "first_name": "APRO",
+                }
+                response = self._post_legacy_payment_request(payload)
 
         if response.status_code not in (200, 201):
+            summary = _extract_mp_error_summary(response, token)
             logger.warning(
-                "Mercado Pago POST /v1/payments failed with status %s", response.status_code
+                "Mercado Pago POST /v1/payments failed (HTTP %s): %s",
+                response.status_code,
+                summary,
             )
             raise PaymentProviderError(
                 f"Mercado Pago Payments API returned HTTP {response.status_code}",
-                user_message=(
-                    "Não foi possível gerar o código Pix no Mercado Pago agora. "
-                    "Tente novamente em instantes."
+                user_message=_friendly_mp_create_error(
+                    response.status_code,
+                    summary,
+                    is_dev=self._settings.is_dev,
                 ),
             )
 
@@ -573,7 +706,7 @@ class MercadoPagoProvider(PaymentProvider):
         raw_body: bytes,
         query_params: Mapping[str, str],
     ) -> bool:
-        secret = (self._settings.mp_webhook_secret or "").strip()
+        secret = _strip_env_value(self._settings.mp_webhook_secret)
         if not secret:
             return False
 
