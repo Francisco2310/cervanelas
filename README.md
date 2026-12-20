@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 9 — Deploy e preparação do evento (em revisão).
+> **Stack:** FastAPI • Jinja2 • SQLAlchemy 2.0 / Alembic • PostgreSQL & SQLite • Tailwind CSS compilado • Pix via Mercado Pago Orders API
 
 ## Requisitos
 
@@ -72,7 +72,7 @@ Rotas disponíveis:
 - `http://localhost:8000/_estilo` — Guia visual completo (somente com `APP_ENV=dev`; retorna `404` fora de `dev`).
 - `http://localhost:8000/_estilo/qr-preview.png` — Prévia do QR code com o brasão no centro (`?color=burgundy` ou `?color=charcoal`, somente em `dev`).
 
-### Variáveis de ambiente da Fase 2
+### Variáveis de ambiente
 
 | Variável | Padrão | Descrição |
 |---|---|---|
@@ -125,7 +125,7 @@ Para abrir os ingressos e testar a leitura do QR code em 2 celulares diferentes 
 3. Em modo `APP_ENV=dev`, quando `BASE_URL` aponta para `localhost`/`127.0.0.1`, os QR codes e links de compartilhamento gerados pela requisição via IP local usam automaticamente o mesmo IP da rede.
 4. **Testar portaria no celular:** abra `http://<SEU_IP>:8000/equipe`, informe o PIN inicial (`123456` em dev). Como o navegador bloqueia a câmera embutida em `http://` (não-HTTPS), você pode usar a **câmera nativa do celular** apontando para o QR (ela abre `/t/{token}` direto na tela de confirmação porque o cookie da equipe está ativo) ou digitar o código curto `SK-XXXX-XXXX` em `/equipe/leitor`. Em produção com HTTPS, o leitor embutido funciona diretamente no navegador.
 
-## Cancelamento e reembolso (Fase 6)
+## Cancelamento e reembolso
 
 - `GET /cancelar` — seleção individual de ingressos elegíveis (aceita `?codigo=SK-XXXX-XXXX`). Se não houver ingressos elegíveis, exibe a tela de cancelamento indisponível.
 - `POST /cancelar` — processa o reembolso via `PaymentProvider.refund_payment`, invalida o ingresso imediatamente (`status='refunded'`, `refunded_at` gravado) e redireciona para a confirmação (PRG).
@@ -133,7 +133,7 @@ Para abrir os ingressos e testar a leitura do QR code em 2 celulares diferentes 
 - `GET /cancelar/indisponivel` — regras e prazos configurados (`event_config.refund_days` e `event_config.cancellation_deadline`).
 - Em `APP_ENV=dev`, a tela `/cancelar` exibe um checkbox discreto **MODO DEV** (`simular_erro=1`) para testar o estado **Erro no reembolso** (`502`) mantendo os ingressos ativos.
 
-## Painel administrativo (Fase 7)
+## Painel administrativo
 
 Credenciais iniciais em desenvolvimento (`APP_ENV=dev`): usuário **`admin`**, senha **`admin123456`**. Em produção (`APP_ENV=prod`), defina `ADMIN_PASSWORD_HASH` ou uma senha forte em `ADMIN_INITIAL_PASSWORD` e troque pela página `/admin/senha`.
 
@@ -150,9 +150,9 @@ Credenciais iniciais em desenvolvimento (`APP_ENV=dev`): usuário **`admin`**, s
 - `GET /admin/entradas` — log cronológico de validações da portaria com contadores e filtros (`ok`, `used`, `invalid`, código curto).
 - `GET/POST /admin/senha` — troca de senha do admin (invalida imediatamente sessões antigas).
 
-## Integração com Mercado Pago (Fase 8 — Orders API)
+## Integração com Mercado Pago (Orders API)
 
-Por padrão, o projeto roda com `PAYMENT_PROVIDER=fake` (sem exigir credenciais). Para ativar a integração real/sandbox com o Mercado Pago sobre a **Orders API (`/v1/orders`, decisão D14)**:
+Por padrão, o projeto roda com `PAYMENT_PROVIDER=fake` (sem exigir credenciais). Para ativar a integração real/sandbox com o Mercado Pago sobre a **Orders API (`/v1/orders`)**:
 
 1. No painel de desenvolvedores do Mercado Pago, copie o **Access Token** (sandbox ou produção) e a **Assinatura secreta** do webhook.
 2. Configure o `.env`:
@@ -179,7 +179,7 @@ Para criar e consultar uma ordem Pix de teste de **R$ 1,00** no sandbox:
 
 > Os valores de `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` nunca são exibidos nem gravados em log. Fora de `APP_ENV=dev`, o `FakePixProvider`, `/_estilo`, `/_dev/pagamentos/{id}/simular` e `simular_erro=1` permanecem bloqueados.
 
-## Deploy e preparação do evento (Fase 9)
+## Deploy e preparação do evento
 
 - **Guia completo (3 partes):** [docs/deploy-e-evento.md](docs/deploy-e-evento.md) — staging grátis (Render + Neon), virada para produção oficial e checklist do dia do evento.
 - **Painel de prontidão ao vivo:** `/admin/checklist` — verifica ambiente, HTTPS, `SECRET_KEY`, Mercado Pago/webhook, e-mail, admin/PIN, placeholders `{{...}}` e exibe a URL do webhook pronta para copiar.
