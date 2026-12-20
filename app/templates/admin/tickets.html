@@ -1,0 +1,128 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "tickets" %}
+
+{% block title %}Ingressos e pedidos — Admin {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+          Consulta e auditoria
+        </p>
+        <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+          Ingressos e pedidos
+        </h1>
+      </div>
+      <span class="font-mono text-mono-sm text-fg-muted">
+        {{ tickets | length }} registro(s) exibido(s)
+      </span>
+    </div>
+
+    {% call ui.card(class="p-4") %}
+      <form method="get" action="/admin/ingressos" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-6 space-y-1.5">
+          <label for="q" class="block text-label-sm text-fg">Buscar</label>
+          <input
+            id="q"
+            name="q"
+            type="text"
+            value="{{ q }}"
+            placeholder="Nome, e-mail, CPF, código curto (SK-...) ou #pedido"
+            class="w-full rounded border border-line-strong bg-surface px-3.5 py-2 text-body-md text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          />
+        </div>
+        <div class="md:col-span-3 space-y-1.5">
+          <label for="status" class="block text-label-sm text-fg">Status</label>
+          <select
+            id="status"
+            name="status"
+            class="w-full rounded border border-line-strong bg-surface px-3 py-2 text-body-md text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          >
+            <option value="" {% if not status %}selected{% endif %}>Todos</option>
+            <option value="paid" {% if status == "paid" %}selected{% endif %}>Ativo (pago)</option>
+            <option value="used" {% if status == "used" %}selected{% endif %}>Utilizado</option>
+            <option value="refunded" {% if status == "refunded" %}selected{% endif %}>Reembolsado</option>
+            <option value="pending" {% if status == "pending" %}selected{% endif %}>Pendente</option>
+            <option value="expired" {% if status == "expired" %}selected{% endif %}>Expirado</option>
+          </select>
+        </div>
+        <div class="md:col-span-3 flex gap-2">
+          {{ ui.button("Filtrar", variant="primary", size="md", type="submit", icon_name="search", full_width=True) }}
+          {% if q or status %}
+            {{ ui.button("Limpar", variant="secondary", size="md", href="/admin/ingressos") }}
+          {% endif %}
+        </div>
+      </form>
+    {% endcall %}
+
+    {% call ui.card(class="overflow-hidden") %}
+      {% if tickets %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-body-sm border-collapse">
+            <thead>
+              <tr class="border-b border-line bg-surface-low text-fg-muted">
+                <th class="px-4 py-3 font-bold">Código</th>
+                <th class="px-4 py-3 font-bold">Pedido</th>
+                <th class="px-4 py-3 font-bold">Comprador</th>
+                <th class="px-4 py-3 font-bold">CPF</th>
+                <th class="px-4 py-3 font-bold">Status</th>
+                <th class="px-4 py-3 font-bold">Criado em</th>
+                <th class="px-4 py-3 font-bold text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set status_map = {
+                "paid": ("Ativo", "ok"),
+                "pending": ("Pendente", "warn"),
+                "used": ("Utilizado", "neutral"),
+                "refunded": ("Reembolsado", "danger"),
+                "expired": ("Expirado", "danger")
+              } %}
+              {% for t in tickets %}
+                {% set s_label, s_tone = status_map.get(t.status, (t.status, "neutral")) %}
+                <tr class="border-b border-line last:border-0 hover:bg-surface-low/60">
+                  <td class="px-4 py-3 font-mono text-mono-sm font-semibold text-fg whitespace-nowrap">
+                    {{ t.short_code }}
+                  </td>
+                  <td class="px-4 py-3 font-mono text-mono-sm whitespace-nowrap">
+                    <a href="/admin/pedidos/{{ t.order.id }}" class="text-accent-fg hover:underline">#{{ t.order.id }}</a>
+                  </td>
+                  <td class="px-4 py-3 min-w-[180px]">
+                    <p class="font-bold text-fg leading-snug">{{ t.order.user.name }}</p>
+                    <p class="text-[12px] text-fg-muted">{{ t.order.user.email }}</p>
+                  </td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-fg-muted whitespace-nowrap">
+                    {{ t.order.user.cpf | cpf }}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    {{ ui.badge(s_label, s_tone) }}
+                  </td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-fg-muted whitespace-nowrap">
+                    {{ t.created_at | brt }}
+                  </td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <a
+                      href="/admin/pedidos/{{ t.order.id }}"
+                      class="inline-flex items-center gap-1 text-label-sm font-bold text-accent-fg hover:underline"
+                    >
+                      <span>Detalhes</span>
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-8">
+          {{ ui.empty_state(
+            title="Nenhum ingresso encontrado",
+            description="Ajuste a busca ou remova o filtro de status para ver mais registros.",
+            icon_name="search"
+          ) }}
+        </div>
+      {% endif %}
+    {% endcall %}
+  </div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "validations" %}
+
+{% block title %}Log de entradas — Admin {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="space-y-1">
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+        Auditoria da portaria
+      </p>
+      <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+        Log de entradas
+      </h1>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {{ ui.stat_card("Liberadas (ok)", counts.get("ok", 0), icon_name="check_circle", tone="ok") }}
+      {{ ui.stat_card("Já utilizadas (used)", counts.get("used", 0), icon_name="warning", tone="warn") }}
+      {{ ui.stat_card("Inválidas (invalid)", counts.get("invalid", 0), icon_name="block", tone="danger") }}
+    </div>
+
+    {% call ui.card(class="p-4") %}
+      <form method="get" action="/admin/entradas" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-6 space-y-1.5">
+          <label for="q" class="block text-label-sm text-fg">Buscar por código curto</label>
+          <input
+            id="q"
+            name="q"
+            type="text"
+            value="{{ q }}"
+            placeholder="SK-ABCD-2345"
+            class="w-full rounded border border-line-strong bg-surface px-3.5 py-2 text-body-md text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          />
+        </div>
+        <div class="md:col-span-3 space-y-1.5">
+          <label for="result" class="block text-label-sm text-fg">Resultado</label>
+          <select
+            id="result"
+            name="result"
+            class="w-full rounded border border-line-strong bg-surface px-3 py-2 text-body-md text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          >
+            <option value="" {% if not result_filter %}selected{% endif %}>Todos</option>
+            <option value="ok" {% if result_filter == "ok" %}selected{% endif %}>Liberada (ok)</option>
+            <option value="used" {% if result_filter == "used" %}selected{% endif %}>Já utilizada (used)</option>
+            <option value="invalid" {% if result_filter == "invalid" %}selected{% endif %}>Inválida (invalid)</option>
+          </select>
+        </div>
+        <div class="md:col-span-3 flex gap-2">
+          {{ ui.button("Filtrar", variant="primary", size="md", type="submit", icon_name="search", full_width=True) }}
+          {% if q or result_filter %}
+            {{ ui.button("Limpar", variant="secondary", size="md", href="/admin/entradas") }}
+          {% endif %}
+        </div>
+      </form>
+    {% endcall %}
+
+    {% call ui.card(class="overflow-hidden") %}
+      {% if validations %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-body-sm border-collapse">
+            <thead>
+              <tr class="border-b border-line bg-surface-low text-fg-muted">
+                <th class="px-4 py-3 font-bold">Data/Hora (UTC-3)</th>
+                <th class="px-4 py-3 font-bold">Código</th>
+                <th class="px-4 py-3 font-bold">Resultado</th>
+                <th class="px-4 py-3 font-bold">Dispositivo</th>
+                <th class="px-4 py-3 font-bold">Pedido</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set v_map = {"ok": ("Liberada", "ok"), "used": ("Já utilizada", "warn"), "invalid": ("Inválida", "danger")} %}
+              {% for v in validations %}
+                {% set v_label, v_tone = v_map.get(v.result, (v.result, "neutral")) %}
+                <tr class="border-b border-line last:border-0 hover:bg-surface-low/60">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-fg-muted whitespace-nowrap">
+                    {{ v.validated_at | brt }}
+                  </td>
+                  <td class="px-4 py-3 font-mono text-mono-sm font-semibold text-fg whitespace-nowrap">
+                    {{ v.ticket.short_code if v.ticket else "—" }}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">{{ ui.badge(v_label, v_tone) }}</td>
+                  <td class="px-4 py-3 font-mono text-[12px] text-fg-muted max-w-[260px] truncate">
+                    {{ v.device_info or "—" }}
+                  </td>
+                  <td class="px-4 py-3 font-mono text-mono-sm whitespace-nowrap">
+                    {% if v.ticket %}
+                      <a href="/admin/pedidos/{{ v.ticket.order_id }}" class="text-accent-fg hover:underline">#{{ v.ticket.order_id }}</a>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-8">
+          {{ ui.empty_state(
+            title="Nenhuma tentativa registrada",
+            description="As leituras e digitações realizadas na portaria aparecerão aqui.",
+            icon_name="qr_code_scanner"
+          ) }}
+        </div>
+      {% endif %}
+    {% endcall %}
+  </div>
+{% endblock %}

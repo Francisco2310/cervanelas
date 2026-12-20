@@ -1,0 +1,247 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "dashboard" %}
+
+{% block title %}Dashboard Admin — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+          Visão geral • Atualização automática a cada 8s
+        </p>
+        <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+          Dashboard
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        {{ ui.button("Exportar CSV", variant="secondary", size="sm", href="/admin/exportar/validos.csv", icon_name="download") }}
+        {{ ui.button("Exportar PDF", variant="primary", size="sm", href="/admin/exportar/validos.pdf", icon_name="receipt_long") }}
+      </div>
+    </div>
+
+    {% if admin_using_default_password %}
+      {{ ui.alert(
+        "Você ainda está usando a senha inicial padrão de desenvolvimento. Recomendamos alterá-la em Senha.",
+        tone="warn",
+        title="Segurança"
+      ) }}
+    {% endif %}
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" aria-label="Métricas principais">
+      {{ ui.stat_card(
+        "Ingressos vendidos",
+        metrics.sold_tickets_count,
+        sublabel=metrics.active_paid_tickets_count ~ " ativos • " ~ metrics.used_tickets_count ~ " usados",
+        icon_name="confirmation_number",
+        tone="accent",
+        metric_key="sold_tickets_count",
+        submetric_key="sold_breakdown"
+      ) }}
+      {{ ui.stat_card(
+        "Entradas (Check-in)",
+        metrics.used_tickets_count,
+        sublabel=("%.1f"|format(metrics.checkin_rate_pct))|replace(".", ",") ~ "% dos vendidos",
+        icon_name="qr_code_scanner",
+        tone="ok",
+        metric_key="used_tickets_count",
+        submetric_key="checkin_rate"
+      ) }}
+      {{ ui.stat_card(
+        "Receita líquida",
+        metrics.net_revenue_brl,
+        sublabel="Bruto " ~ metrics.gross_paid_brl,
+        icon_name="receipt_long",
+        tone="default",
+        metric_key="net_revenue_brl",
+        submetric_key="gross_paid_brl"
+      ) }}
+      {{ ui.stat_card(
+        "Reembolsados",
+        metrics.refunded_tickets_count,
+        sublabel=metrics.refunded_brl ~ " estornado",
+        icon_name="currency_exchange",
+        tone="danger",
+        metric_key="refunded_tickets_count",
+        submetric_key="refunded_brl"
+      ) }}
+      {{ ui.stat_card(
+        "Pendentes",
+        metrics.pending_tickets_count,
+        sublabel=metrics.pending_orders_count ~ " pedidos aguardando Pix",
+        icon_name="hourglass_top",
+        tone="warn",
+        metric_key="pending_tickets_count",
+        submetric_key="pending_orders_count"
+      ) }}
+    </section>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Atalhos rápidos">
+      <a href="/admin/ingressos" class="rounded-lg border border-line bg-surface p-4 hover:border-accent transition-colors flex items-center gap-3">
+        <span class="w-10 h-10 rounded-md bg-accent-soft text-accent-fg flex items-center justify-center shrink-0">
+          {{ ui.icon("search", "text-xl") }}
+        </span>
+        <div class="min-w-0">
+          <p class="text-label-lg text-fg">Buscar ingressos</p>
+          <p class="text-body-sm text-fg-muted truncate">Nome, CPF, código ou pedido</p>
+        </div>
+      </a>
+      <a href="/admin/configuracoes" class="rounded-lg border border-line bg-surface p-4 hover:border-accent transition-colors flex items-center gap-3">
+        <span class="w-10 h-10 rounded-md bg-accent-soft text-accent-fg flex items-center justify-center shrink-0">
+          {{ ui.icon("settings", "text-xl") }}
+        </span>
+        <div class="min-w-0">
+          <p class="text-label-lg text-fg">Configurações e PIN</p>
+          <p class="text-body-sm text-fg-muted truncate">Datas, preço, prazos e portaria</p>
+        </div>
+      </a>
+      <a href="/admin/conteudo" class="rounded-lg border border-line bg-surface p-4 hover:border-accent transition-colors flex items-center gap-3">
+        <span class="w-10 h-10 rounded-md bg-accent-soft text-accent-fg flex items-center justify-center shrink-0">
+          {{ ui.icon("music_note", "text-xl") }}
+        </span>
+        <div class="min-w-0">
+          <p class="text-label-lg text-fg">Conteúdo e fotos</p>
+          <p class="text-body-sm text-fg-muted truncate">Textos, line-up e imagens</p>
+        </div>
+      </a>
+      <a href="/admin/entradas" class="rounded-lg border border-line bg-surface p-4 hover:border-accent transition-colors flex items-center gap-3">
+        <span class="w-10 h-10 rounded-md bg-accent-soft text-accent-fg flex items-center justify-center shrink-0">
+          {{ ui.icon("verified", "text-xl") }}
+        </span>
+        <div class="min-w-0">
+          <p class="text-label-lg text-fg">Log de entradas</p>
+          <p class="text-body-sm text-fg-muted truncate">
+            <span data-metric="validations_ok">{{ metrics.validations_ok }}</span> ok •
+            <span data-metric="validations_used">{{ metrics.validations_used }}</span> dup •
+            <span data-metric="validations_invalid">{{ metrics.validations_invalid }}</span> inv
+          </p>
+        </div>
+      </a>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {% call ui.card(class="overflow-hidden") %}
+        <div class="px-5 py-3.5 border-b border-line flex items-center justify-between gap-2">
+          <h2 class="text-title-md text-fg">Últimos pedidos</h2>
+          <a href="/admin/ingressos" class="text-label-sm text-accent-fg hover:underline">Ver todos</a>
+        </div>
+        {% if recent_orders %}
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-body-sm border-collapse">
+              <thead>
+                <tr class="border-b border-line bg-surface-low text-fg-muted">
+                  <th class="px-4 py-2.5 font-bold">Pedido</th>
+                  <th class="px-4 py-2.5 font-bold">Comprador</th>
+                  <th class="px-4 py-2.5 font-bold">Qtd</th>
+                  <th class="px-4 py-2.5 font-bold">Total</th>
+                  <th class="px-4 py-2.5 font-bold">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in recent_orders %}
+                  {% set status_map = {
+                    "paid": ("Pago", "ok"),
+                    "pending": ("Pendente", "warn"),
+                    "expired": ("Expirado", "danger"),
+                    "cancelled": ("Cancelado", "neutral")
+                  } %}
+                  {% set o_label, o_tone = status_map.get(order.status, (order.status, "neutral")) %}
+                  <tr class="border-b border-line last:border-0 hover:bg-surface-low/60">
+                    <td class="px-4 py-2.5 font-mono text-mono-sm">
+                      <a href="/admin/pedidos/{{ order.id }}" class="text-accent-fg hover:underline font-semibold">#{{ order.id }}</a>
+                    </td>
+                    <td class="px-4 py-2.5 text-fg truncate max-w-[180px]">{{ order.user.name }}</td>
+                    <td class="px-4 py-2.5 font-mono tabular-nums text-fg">{{ order.quantity }}</td>
+                    <td class="px-4 py-2.5 font-mono tabular-nums text-fg">{{ order.total_amount | brl }}</td>
+                    <td class="px-4 py-2.5">{{ ui.badge(o_label, o_tone) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="p-6 text-center text-body-sm text-fg-muted">Nenhum pedido registrado ainda.</div>
+        {% endif %}
+      {% endcall %}
+
+      {% call ui.card(class="overflow-hidden") %}
+        <div class="px-5 py-3.5 border-b border-line flex items-center justify-between gap-2">
+          <h2 class="text-title-md text-fg">Últimas validações na portaria</h2>
+          <a href="/admin/entradas" class="text-label-sm text-accent-fg hover:underline">Ver log completo</a>
+        </div>
+        {% if recent_validations %}
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-body-sm border-collapse">
+              <thead>
+                <tr class="border-b border-line bg-surface-low text-fg-muted">
+                  <th class="px-4 py-2.5 font-bold">Data/Hora</th>
+                  <th class="px-4 py-2.5 font-bold">Código</th>
+                  <th class="px-4 py-2.5 font-bold">Resultado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for val in recent_validations %}
+                  {% set v_map = {"ok": ("Liberada", "ok"), "used": ("Já usado", "warn"), "invalid": ("Inválido", "danger")} %}
+                  {% set v_label, v_tone = v_map.get(val.result, (val.result, "neutral")) %}
+                  <tr class="border-b border-line last:border-0">
+                    <td class="px-4 py-2.5 font-mono text-mono-sm text-fg-muted whitespace-nowrap">
+                      {{ val.validated_at | brt }}
+                    </td>
+                    <td class="px-4 py-2.5 font-mono text-mono-sm text-fg whitespace-nowrap">
+                      {{ val.ticket.short_code if val.ticket else "—" }}
+                    </td>
+                    <td class="px-4 py-2.5">{{ ui.badge(v_label, v_tone) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="p-6 text-center text-body-sm text-fg-muted">Nenhuma validação registrada ainda.</div>
+        {% endif %}
+      {% endcall %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      function setMetric(key, value) {
+        document.querySelectorAll('[data-metric="' + key + '"]').forEach(function (el) {
+          el.textContent = value;
+        });
+      }
+      function setSub(key, value) {
+        document.querySelectorAll('[data-submetric="' + key + '"]').forEach(function (el) {
+          el.textContent = value;
+        });
+      }
+      function poll() {
+        fetch("/admin/metricas", { headers: { "Accept": "application/json" } })
+          .then(function (resp) {
+            if (!resp.ok) return null;
+            return resp.json();
+          })
+          .then(function (data) {
+            if (!data) return;
+            setMetric("sold_tickets_count", String(data.sold_tickets_count));
+            setSub("sold_breakdown", data.active_paid_tickets_count + " ativos • " + data.used_tickets_count + " usados");
+            setMetric("used_tickets_count", String(data.used_tickets_count));
+            setSub("checkin_rate", Number(data.checkin_rate_pct).toFixed(1).replace(".", ",") + "% dos vendidos");
+            setMetric("net_revenue_brl", data.net_revenue_brl);
+            setSub("gross_paid_brl", "Bruto " + data.gross_paid_brl);
+            setMetric("refunded_tickets_count", String(data.refunded_tickets_count));
+            setSub("refunded_brl", data.refunded_brl + " estornado");
+            setMetric("pending_tickets_count", String(data.pending_tickets_count));
+            setSub("pending_orders_count", data.pending_orders_count + " pedidos aguardando Pix");
+            setMetric("validations_ok", String(data.validations_ok));
+            setMetric("validations_used", String(data.validations_used));
+            setMetric("validations_invalid", String(data.validations_invalid));
+          })
+          .catch(function () {});
+      }
+      setInterval(poll, 8000);
+    })();
+  </script>
+{% endblock %}

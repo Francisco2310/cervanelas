@@ -1,0 +1,165 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "tickets" %}
+
+{% block title %}Pedido #{{ order.id }} — Admin {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="space-y-2">
+      <a href="/admin/ingressos" class="inline-flex items-center gap-1.5 text-label-sm text-fg-muted hover:text-accent-fg">
+        {{ ui.icon("arrow_back", "text-base") }}
+        <span>Voltar para ingressos</span>
+      </a>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+            Pedido #{{ order.id }}
+          </h1>
+          <p class="font-mono text-mono-sm text-fg-muted">
+            Criado em {{ order.created_at | brt }} (UTC-3)
+          </p>
+        </div>
+        {% set o_map = {
+          "paid": ("Pago", "ok"),
+          "pending": ("Pendente", "warn"),
+          "expired": ("Expirado", "danger"),
+          "cancelled": ("Cancelado", "neutral")
+        } %}
+        {% set o_label, o_tone = o_map.get(order.status, (order.status, "neutral")) %}
+        {{ ui.badge(o_label, o_tone) }}
+      </div>
+    </div>
+
+    {% if flash_ok %}
+      {{ ui.alert(flash_ok, tone="ok", title="Operação concluída") }}
+    {% endif %}
+    {% if flash_error %}
+      {{ ui.alert(flash_error, tone="danger", title="Não foi possível concluir") }}
+    {% endif %}
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {% call ui.card(class="p-5 space-y-2") %}
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Comprador</h2>
+        <p class="text-title-md text-fg">{{ order.user.name }}</p>
+        <p class="text-body-sm text-fg-muted break-all">{{ order.user.email }}</p>
+        <p class="font-mono text-mono-sm text-fg">CPF: {{ order.user.cpf | cpf }}</p>
+      {% endcall %}
+
+      {% call ui.card(class="p-5 space-y-2") %}
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Resumo do pedido</h2>
+        <p class="font-mono text-2xl font-semibold text-fg tabular-nums">{{ order.total_amount | brl }}</p>
+        <p class="text-body-sm text-fg-muted">
+          {{ order.quantity }} ingresso(s) • Valor unit.: <span class="font-mono text-fg">{{ unit_amount | brl }}</span>
+        </p>
+      {% endcall %}
+
+      {% call ui.card(class="p-5 space-y-2") %}
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Pagamento Pix</h2>
+        {% if latest_payment %}
+          <p class="text-body-sm text-fg">
+            ID: <span class="font-mono text-mono-sm break-all">{{ latest_payment.mp_payment_id or "—" }}</span>
+          </p>
+          <p class="text-body-sm text-fg-muted">Status: <strong class="text-fg">{{ latest_payment.status }}</strong></p>
+          <p class="text-body-sm text-fg-muted">Atualizado: <span class="font-mono text-mono-sm">{{ latest_payment.updated_at | brt }}</span></p>
+        {% else %}
+          <p class="text-body-sm text-fg-muted">Nenhum registro de pagamento associado.</p>
+        {% endif %}
+      {% endcall %}
+    </div>
+
+    {% call ui.card(class="overflow-hidden") %}
+      <div class="px-5 py-3.5 border-b border-line">
+        <h2 class="text-title-md text-fg">Ingressos deste pedido</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-body-sm border-collapse">
+          <thead>
+            <tr class="border-b border-line bg-surface-low text-fg-muted">
+              <th class="px-4 py-3 font-bold">Código</th>
+              <th class="px-4 py-3 font-bold">Status</th>
+              <th class="px-4 py-3 font-bold">Uso / Reembolso</th>
+              <th class="px-4 py-3 font-bold">Histórico de estorno</th>
+              <th class="px-4 py-3 font-bold text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% set t_map = {
+              "paid": ("Ativo", "ok"),
+              "pending": ("Pendente", "warn"),
+              "used": ("Utilizado", "neutral"),
+              "refunded": ("Reembolsado", "danger"),
+              "expired": ("Expirado", "danger")
+            } %}
+            {% for ticket in order.tickets %}
+              {% set s_label, s_tone = t_map.get(ticket.status, (ticket.status, "neutral")) %}
+              <tr class="border-b border-line last:border-0 align-top">
+                <td class="px-4 py-3 font-mono text-mono-sm font-semibold text-fg whitespace-nowrap">
+                  <div>{{ ticket.short_code }}</div>
+                  <a href="/t/{{ ticket.token }}" target="_blank" rel="noopener" class="text-[11px] text-accent-fg font-normal hover:underline">
+                    Abrir status público
+                  </a>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ ui.badge(s_label, s_tone) }}</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-fg-muted whitespace-nowrap">
+                  {% if ticket.used_at %}
+                    Usado: {{ ticket.used_at | brt }}
+                  {% elif ticket.refunded_at %}
+                    Reembolsado: {{ ticket.refunded_at | brt }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3 space-y-1">
+                  {% if ticket.refunds %}
+                    {% for r in ticket.refunds %}
+                      <div class="text-[12px] font-mono text-fg-muted">
+                        {{ r.status }} ({{ r.source }}) • {{ r.amount | brl }} • {{ r.created_at | brt }}
+                      </div>
+                    {% endfor %}
+                  {% else %}
+                    <span class="text-fg-muted">—</span>
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3 text-right">
+                  {% if ticket.status == "paid" and order.status == "paid" %}
+                    <details class="inline-block text-left">
+                      <summary class="cursor-pointer inline-flex items-center gap-1 rounded border border-status-danger-border bg-status-danger-bg px-3 py-1.5 text-label-sm font-bold text-status-danger hover:opacity-90">
+                        {{ ui.icon("currency_exchange", "text-base") }}
+                        <span>Reembolso manual</span>
+                      </summary>
+                      <form
+                        method="post"
+                        action="/admin/ingressos/{{ ticket.id }}/reembolsar"
+                        class="mt-2 w-72 rounded-md border border-status-danger-border bg-surface p-3 space-y-3"
+                      >
+                        {{ ui.csrf_input(csrf_token) }}
+                        <p class="text-[12px] text-fg-muted">
+                          Reembolso de exceção (ignora prazos de cancelamento). Valor:
+                          <strong class="font-mono text-fg">{{ unit_amount | brl }}</strong>.
+                          O QR deixa de valer imediatamente.
+                        </p>
+                        <label class="flex items-start gap-2 text-[12px] text-fg cursor-pointer">
+                          <input type="checkbox" name="confirm_manual" value="1" required class="mt-0.5 accent-accent" />
+                          <span>Confirmo o reembolso manual e irreversível de <strong>{{ ticket.short_code }}</strong>.</span>
+                        </label>
+                        {% if settings.is_dev %}
+                          <label class="flex items-start gap-2 text-[12px] text-status-warn cursor-pointer">
+                            <input type="checkbox" name="simular_erro" value="1" class="mt-0.5" />
+                            <span>DEV: simular erro no provedor</span>
+                          </label>
+                        {% endif %}
+                        {{ ui.button("Confirmar reembolso", variant="danger", size="sm", type="submit", full_width=True) }}
+                      </form>
+                    </details>
+                  {% else %}
+                    <span class="text-body-sm text-fg-muted">Indisponível</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}

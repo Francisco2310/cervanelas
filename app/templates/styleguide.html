@@ -336,5 +336,19 @@
         </table>
       {% endcall %}
     </section>
+
+    {# Componentes do Painel Administrativo #}
+    <section class="space-y-4">
+      {{ ui.section_title("Painel administrativo", eyebrow="11 • Admin (desktop)") }}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {{ ui.stat_card("Ingressos vendidos", "124", sublabel="98 ativos • 26 utilizados", icon_name="confirmation_number", tone="accent") }}
+        {{ ui.stat_card("Receita líquida", "R$ 10.370,00", sublabel="Bruto R$ 10.540,00", icon_name="receipt_long", tone="ok") }}
+        {{ ui.stat_card("Reembolsados", "2", sublabel="R$ 170,00 estornado", icon_name="currency_exchange", tone="danger") }}
+        {{ ui.stat_card("Pendentes", "5", sublabel="3 pedidos aguardando Pix", icon_name="hourglass_top", tone="warn") }}
+      </div>
+      <div class="rounded-lg border border-line overflow-hidden">
+        {{ ui.admin_header(settings=settings, event_config=event_config, active_section="dashboard", csrf_token="") }}
+      </div>
+    </section>
   </div>
 {% endblock %}

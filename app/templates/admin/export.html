@@ -1,0 +1,71 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "export" %}
+
+{% block title %}Exportar ingressos válidos — Admin {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="space-y-1">
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+        Plano B da portaria
+      </p>
+      <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+        Exportar ingressos válidos
+      </h1>
+      <p class="text-body-md text-fg-muted">
+        Baixe a lista atualizada apenas com ingressos pagos ativos (<strong class="text-fg font-mono">{{ valid_count }}</strong> ingresso(s) válidos neste momento), ordenada por código curto.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {% call ui.card(class="overflow-hidden flex flex-col") %}
+        {{ ui.collar_stripe(thin=True) }}
+        <div class="p-6 space-y-4 flex-1 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-md bg-accent-soft text-accent-fg flex items-center justify-center">
+              {{ ui.icon("download", "text-2xl") }}
+            </div>
+            <h2 class="font-display text-2xl text-fg">Planilha CSV</h2>
+            <p class="text-body-sm text-fg-muted">
+              Arquivo UTF-8 compatível com Excel e Google Sheets contendo código curto, evento, pedido, dados do comprador, valor unitário, data de pagamento (BRT) e coluna de check-in manual.
+            </p>
+          </div>
+          {{ ui.button(
+            "Baixar CSV (" ~ valid_count ~ " válidos)",
+            variant="secondary",
+            size="lg",
+            href="/admin/exportar/validos.csv",
+            icon_name="download",
+            full_width=True
+          ) }}
+        </div>
+      {% endcall %}
+
+      {% call ui.card(class="overflow-hidden flex flex-col") %}
+        {{ ui.collar_stripe(thin=True) }}
+        <div class="p-6 space-y-4 flex-1 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center gap-3">
+              {{ ui.crest(settings=settings, size="sm", variant="mark") }}
+              <div>
+                <h2 class="font-display text-2xl text-fg">PDF imprimível (A4)</h2>
+                <p class="text-[11px] font-mono uppercase tracking-wider text-accent-fg">Com brasão e faixa dupla</p>
+              </div>
+            </div>
+            <p class="text-body-sm text-fg-muted">
+              Documento pronto para impressão na portaria em caso de queda de internet ou bateria. Inclui caixas de marcação <span class="font-mono">[ ]</span>, código curto em fonte monoespaçada, referência do comprador e numeração de páginas.
+            </p>
+          </div>
+          {{ ui.button(
+            "Baixar PDF imprimível",
+            variant="primary",
+            size="lg",
+            href="/admin/exportar/validos.pdf",
+            icon_name="receipt_long",
+            full_width=True
+          ) }}
+        </div>
+      {% endcall %}
+    </div>
+  </div>
+{% endblock %}

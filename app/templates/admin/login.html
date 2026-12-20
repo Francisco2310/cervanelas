@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Entrar no Admin — {{ event_config.event_name }}{% endblock %}
+
+{% block container_class %}max-w-md mx-auto px-4 py-10{% endblock %}
+
+{% block content %}
+  {% call ui.card(class="overflow-hidden") %}
+    {{ ui.collar_stripe() }}
+    <div class="p-6 space-y-5">
+      <div class="flex flex-col items-center text-center space-y-2">
+        {{ ui.crest(settings=settings, size="md", variant="mark") }}
+        <span class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+          Painel Administrativo
+        </span>
+        <h1 class="font-display text-display-lg-mobile text-fg">
+          {{ event_config.event_name }}
+        </h1>
+        <p class="text-body-sm text-fg-muted">
+          Acesso restrito à organização da {{ event_config.republic_name }}.
+        </p>
+      </div>
+
+      {% if error_message %}
+        {{ ui.alert(error_message, tone="danger") }}
+      {% endif %}
+
+      <form method="post" action="/admin/entrar" class="space-y-4">
+        {{ ui.csrf_input(csrf_token) }}
+        {{ ui.field(
+          "username",
+          "Usuário",
+          value=username_value | default(""),
+          placeholder="admin",
+          required=True,
+          autocomplete="username"
+        ) }}
+        {{ ui.field(
+          "password",
+          "Senha",
+          type="password",
+          placeholder="••••••••",
+          required=True,
+          autocomplete="current-password"
+        ) }}
+        {{ ui.button(
+          "Entrar no painel",
+          variant="primary",
+          size="lg",
+          type="submit",
+          icon_name="admin_panel_settings",
+          full_width=True
+        ) }}
+      </form>
+
+      {% if settings.is_dev %}
+        <div class="rounded-md border border-dashed border-status-warn-border bg-status-warn-bg px-3 py-2 text-body-sm text-fg text-center">
+          <span class="font-mono text-[11px] font-bold uppercase text-status-warn">DEV</span>
+          Usuário inicial: <span class="font-mono font-semibold">{{ settings.admin_initial_user }}</span>
+          • Senha: <span class="font-mono font-semibold">{{ settings.admin_initial_password }}</span>
+        </div>
+      {% endif %}
+    </div>
+  {% endcall %}
+{% endblock %}

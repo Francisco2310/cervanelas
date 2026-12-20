@@ -1,0 +1,167 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "content" %}
+
+{% block title %}Conteúdo e fotos — Admin {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  {% set home_content = content.get("home", {}) %}
+  {% set lineup_content = content.get("lineup", {}) %}
+  {% set photos_content = content.get("photos", {}) %}
+
+  <div class="space-y-6">
+    <div class="space-y-1">
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+        Sem alterar código
+      </p>
+      <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+        Conteúdo e fotos
+      </h1>
+    </div>
+
+    {% if flash_ok %}
+      {{ ui.alert(flash_ok, tone="ok", title="Conteúdo atualizado") }}
+    {% endif %}
+    {% if flash_error %}
+      {{ ui.alert(flash_error, tone="danger", title="Erro ao atualizar") }}
+    {% endif %}
+
+    {# 1. Textos da Home e contatos #}
+    {% call ui.card(class="p-6 space-y-4") %}
+      <h2 class="text-title-md text-fg">Textos da página inicial e contatos</h2>
+      <form method="post" action="/admin/conteudo/textos" class="space-y-4">
+        {{ ui.csrf_input(csrf_token) }}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {{ ui.field("eyebrow", "Selo / eyebrow do hero", value=home_content.get("eyebrow", "")) }}
+          {{ ui.field("cta_label", "Texto do botão principal", value=home_content.get("cta_label", "Comprar ingresso")) }}
+        </div>
+        <div class="space-y-1.5">
+          <label for="field-subheadline" class="block text-label-lg text-fg">Subtítulo do hero</label>
+          <textarea
+            id="field-subheadline"
+            name="subheadline"
+            rows="2"
+            class="w-full rounded border border-line-strong bg-surface px-3.5 py-2.5 text-body-md text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          >{{ home_content.get("subheadline", "") }}</textarea>
+        </div>
+        <div class="space-y-1.5">
+          <label for="field-ticket_card_description" class="block text-label-lg text-fg">Descrição do card de ingresso</label>
+          <textarea
+            id="field-ticket_card_description"
+            name="ticket_card_description"
+            rows="2"
+            class="w-full rounded border border-line-strong bg-surface px-3.5 py-2.5 text-body-md text-fg focus:outline-none focus:ring-2 focus:ring-accent"
+          >{{ home_content.get("ticket_card_description", "") }}</textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {{ ui.field("ticket_fee_badge", "Selo de taxa", value=home_content.get("ticket_fee_badge", "Taxa zero no Pix")) }}
+          {{ ui.field("sales_closed_title", "Título de vendas encerradas", value=home_content.get("sales_closed_title", "Vendas encerradas")) }}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {{ ui.field("support_contact", "Contato de suporte", value=event_config.support_contact) }}
+          {{ ui.field("instagram", "Instagram", value=event_config.instagram) }}
+        </div>
+        <div>
+          {{ ui.button("Salvar textos e contatos", variant="primary", size="md", type="submit", icon_name="check_circle") }}
+        </div>
+      </form>
+    {% endcall %}
+
+    {# 2. Line-up #}
+    {% call ui.card(class="p-6 space-y-5") %}
+      <div class="space-y-1">
+        <h2 class="text-title-md text-fg">Line-up</h2>
+        <p class="text-body-sm text-fg-muted">Gerencie os textos da página <a href="/lineup" class="text-accent-fg underline">/lineup</a> e adicione ou remova atrações.</p>
+      </div>
+
+      <form method="post" action="/admin/conteudo/lineup" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-line">
+        {{ ui.csrf_input(csrf_token) }}
+        {{ ui.field("title", "Título da página", value=lineup_content.get("title", "Line-up")) }}
+        {{ ui.field("subtitle", "Subtítulo", value=lineup_content.get("subtitle", "")) }}
+        <div class="sm:col-span-2">
+          {{ ui.button("Salvar cabeçalho do line-up", variant="secondary", size="sm", type="submit") }}
+        </div>
+      </form>
+
+      <div class="space-y-3">
+        <h3 class="text-label-lg text-fg">Atrações cadastradas ({{ lineup_content.get("items", []) | length }})</h3>
+        {% set lineup_items = lineup_content.get("items", []) %}
+        {% if lineup_items %}
+          <ul class="divide-y divide-line rounded-md border border-line bg-surface-low">
+            {% for item in lineup_items %}
+              <li class="p-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="font-bold text-fg">{{ item.get("name", "") }}</p>
+                  <p class="text-body-sm text-fg-muted">
+                    {{ item.get("time", "Horário a definir") }} • {{ item.get("genre", "") }}
+                    {% if item.get("description") %} — {{ item.get("description") }}{% endif %}
+                  </p>
+                </div>
+                <form method="post" action="/admin/conteudo/lineup/remover">
+                  {{ ui.csrf_input(csrf_token) }}
+                  <input type="hidden" name="index" value="{{ loop.index0 }}" />
+                  {{ ui.button("Remover", variant="danger", size="sm", type="submit", icon_name="close") }}
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-body-sm text-fg-muted">Nenhuma atração cadastrada ainda (exibindo estado "Atrações em breve").</p>
+        {% endif %}
+      </div>
+
+      <form method="post" action="/admin/conteudo/lineup/adicionar" class="pt-4 border-t border-line space-y-3">
+        {{ ui.csrf_input(csrf_token) }}
+        <h3 class="text-label-lg text-fg">Adicionar nova atração</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {{ ui.field("name", "Nome da atração", placeholder="ex.: DJ Kanelas", required=True) }}
+          {{ ui.field("time", "Horário", placeholder="ex.: 23:00") }}
+          {{ ui.field("genre", "Estilo", placeholder="ex.: Funk / Eletrônica") }}
+        </div>
+        {{ ui.field("description", "Descrição curta (opcional)", placeholder="Detalhe rápido sobre a apresentação") }}
+        {{ ui.button("Adicionar ao line-up", variant="primary", size="sm", type="submit", icon_name="add") }}
+      </form>
+    {% endcall %}
+
+    {# 3. Upload de fotos #}
+    {% call ui.card(class="p-6 space-y-4") %}
+      <div class="space-y-1">
+        <h2 class="text-title-md text-fg">Fotos do evento</h2>
+        <p class="text-body-sm text-fg-muted">Formatos aceitos: JPG, PNG ou WEBP (máx. 5 MB por arquivo).</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {% set photo_slots = [
+          ("hero", "Capa principal (Hero)", "{{foto_hero}}", "aspect-[16/9]"),
+          ("stage", "Palco", "{{foto_palco}}", "aspect-[4/3]"),
+          ("bar", "Bar & Estrutura", "{{foto_bar}}", "aspect-[4/3]")
+        ] %}
+        {% for slot_key, slot_label, slot_placeholder, slot_aspect in photo_slots %}
+          {% set current_src = photos_content.get(slot_key, slot_placeholder) %}
+          <div class="rounded-lg border border-line bg-surface-low p-3 space-y-3">
+            <p class="text-label-lg text-fg">{{ slot_label }}</p>
+            {{ ui.photo_placeholder(current_src, aspect=slot_aspect, caption=slot_label) }}
+            <form method="post" action="/admin/conteudo/fotos" enctype="multipart/form-data" class="space-y-2">
+              {{ ui.csrf_input(csrf_token) }}
+              <input type="hidden" name="slot" value="{{ slot_key }}" />
+              <input
+                type="file"
+                name="photo"
+                accept="image/jpeg,image/png,image/webp"
+                class="block w-full text-[12px] text-fg-muted file:mr-2 file:py-1.5 file:px-3 file:rounded file:border file:border-line-strong file:text-label-sm file:font-bold file:bg-surface file:text-fg hover:file:border-accent"
+              />
+              {{ ui.button("Enviar foto", variant="primary", size="sm", type="submit", icon_name="image", full_width=True) }}
+            </form>
+            {% if current_src and not current_src.startswith("{{") %}
+              <form method="post" action="/admin/conteudo/fotos">
+                {{ ui.csrf_input(csrf_token) }}
+                <input type="hidden" name="slot" value="{{ slot_key }}" />
+                <input type="hidden" name="reset" value="1" />
+                {{ ui.button("Restaurar placeholder", variant="secondary", size="sm", type="submit", full_width=True) }}
+              </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}

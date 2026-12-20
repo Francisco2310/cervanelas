@@ -1,0 +1,103 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "settings" %}
+
+{% block title %}Configurações do evento — Admin {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="space-y-1">
+      <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+        Parâmetros ao vivo
+      </p>
+      <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+        Configurações do evento
+      </h1>
+      <p class="text-body-md text-fg-muted">
+        Todas as alterações refletem imediatamente no site público, checkout e regras de reembolso.
+      </p>
+    </div>
+
+    {% if flash_ok %}
+      {{ ui.alert(flash_ok, tone="ok", title="Configuração salva") }}
+    {% endif %}
+    {% if flash_error %}
+      {{ ui.alert(flash_error, tone="danger", title="Verifique os dados") }}
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div class="lg:col-span-2">
+        {% call ui.card(class="p-6 space-y-5") %}
+          <form method="post" action="/admin/configuracoes" class="space-y-4">
+            {{ ui.csrf_input(csrf_token) }}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {{ ui.field("event_name", "Nome do evento", value=event_config.event_name, required=True) }}
+              {{ ui.field("republic_name", "Nome da república", value=event_config.republic_name, required=True) }}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {{ ui.field("event_date", "Data do evento", value=event_config.event_date, placeholder="ex.: 20/12/2026 ou {{data_evento}}") }}
+              {{ ui.field("start_time", "Horário de início", value=event_config.start_time, placeholder="ex.: 22:00 ou {{hora_inicio}}") }}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {{ ui.field("venue", "Local", value=event_config.venue, placeholder="ex.: Chácara Só Kanelas") }}
+              {{ ui.field("address", "Endereço completo", value=event_config.address, placeholder="Rua, número, bairro, cidade") }}
+            </div>
+
+            {{ ui.field("map_url", "Link do mapa (Google Maps)", value=event_config.map_url, placeholder="https://maps.google.com/...") }}
+
+            <div class="border-t border-line pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {{ ui.field("price_amount", "Preço do ingresso (R$)", value="%.2f"|format(event_config.price_amount), helper="Use ponto ou vírgula (ex.: 85.00)", required=True) }}
+              {{ ui.field("price_label", "Rótulo de preço / lote", value=event_config.price_label, placeholder="ex.: 1º Lote ou {{preco_ingresso}}") }}
+              {{ ui.field("pix_expiration_minutes", "Expiração do Pix (min)", type="number", value=event_config.pix_expiration_minutes, required=True) }}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {{ ui.field("sales_end", "Fim das vendas", value=event_config.sales_end, helper="Aceita YYYY-MM-DD, DD/MM/YYYY, DD/MM/YYYY HH:MM ou {{fim_das_vendas}}") }}
+              {{ ui.field("cancellation_deadline", "Limite de cancelamento", value=event_config.cancellation_deadline, helper="Aceita YYYY-MM-DD, DD/MM/YYYY, DD/MM/YYYY HH:MM ou {{limite_cancelamento}}") }}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {{ ui.field("refund_days", "Prazo de reembolso (dias)", type="number", value=event_config.refund_days, required=True) }}
+              {{ ui.field("refund_eta", "Prazo estimado do estorno", value=event_config.refund_eta, placeholder="ex.: até 5 dias úteis") }}
+            </div>
+
+            <div class="border-t border-line pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {{ ui.field("support_contact", "Contato de suporte", value=event_config.support_contact, placeholder="WhatsApp ou e-mail") }}
+              {{ ui.field("instagram", "Instagram", value=event_config.instagram, placeholder="@republicasokanelas") }}
+            </div>
+
+            <div class="pt-2">
+              {{ ui.button("Salvar configurações", variant="primary", size="lg", type="submit", icon_name="check_circle", full_width=True) }}
+            </div>
+          </form>
+        {% endcall %}
+      </div>
+
+      <div class="space-y-4">
+        {% call ui.card(class="overflow-hidden") %}
+          {{ ui.collar_stripe(thin=True) }}
+          <div class="p-5 space-y-4">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-title-md text-fg">PIN da Equipe (Portaria)</h2>
+                {{ ui.badge("v" ~ event_config.pin_version, "accent") }}
+              </div>
+              <p class="text-body-sm text-fg-muted">
+                Trocar o PIN incrementa <span class="font-mono text-fg">pin_version</span> e desconecta imediatamente todos os celulares da portaria que estiverem logados.
+              </p>
+            </div>
+
+            <form method="post" action="/admin/configuracoes/pin" class="space-y-3">
+              {{ ui.csrf_input(csrf_token) }}
+              {{ ui.field("new_pin", "Novo PIN", type="password", placeholder="4 a 12 caracteres", required=True) }}
+              {{ ui.field("confirm_pin", "Confirmar novo PIN", type="password", placeholder="Repita o novo PIN", required=True) }}
+              {{ ui.button("Trocar PIN e desconectar equipe", variant="danger", size="md", type="submit", icon_name="lock", full_width=True) }}
+            </form>
+          </div>
+        {% endcall %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

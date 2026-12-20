@@ -256,9 +256,17 @@
         {% set highlights = home_content.get("highlights", []) %}
         {% if highlights %}
           {% for item in highlights %}
+            {% set raw_photo = item.get("photo", "{{foto_palco}}") %}
+            {% if raw_photo == "{{foto_palco}}" %}
+              {% set resolved_photo = photos.get("stage", "{{foto_palco}}") %}
+            {% elif raw_photo == "{{foto_bar}}" %}
+              {% set resolved_photo = photos.get("bar", "{{foto_bar}}") %}
+            {% else %}
+              {% set resolved_photo = raw_photo %}
+            {% endif %}
             {% call ui.card(class="overflow-hidden flex flex-col") %}
               {{ ui.photo_placeholder(
-                item.get("photo", "{{foto_palco}}"),
+                resolved_photo,
                 aspect="aspect-[4/3]",
                 caption=item.get("caption", "Foto do evento (a definir)"),
                 class="rounded-none border-0 border-b border-line"

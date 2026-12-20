@@ -536,7 +536,17 @@
 
 
 {% macro photo_placeholder(placeholder_key="{{foto_hero}}", aspect="aspect-[16/9]", caption=None, inverse=False, class="") -%}
-  {% if inverse %}
+  {% set is_real_photo = placeholder_key and not placeholder_key.startswith("{{") %}
+  {% if is_real_photo %}
+    <div class="overflow-hidden {{ aspect }} {{ 'bg-black/30 border-0 border-b border-white/15' if inverse else 'rounded-lg border border-line bg-surface-elevated' }} {{ class }}">
+      <img
+        src="{{ placeholder_key }}"
+        alt="{{ caption or 'Foto do evento' }}"
+        class="w-full h-full object-cover"
+        loading="lazy"
+      />
+    </div>
+  {% elif inverse %}
     <div class="border-0 border-b border-white/15 bg-black/30 overflow-hidden flex flex-col items-center justify-center text-center p-4 gap-1.5 text-white/75 {{ aspect }} {{ class }}">
       {{ icon("image", "text-3xl text-brand-gold") }}
       <span class="font-mono text-mono-sm text-white">{{ placeholder_key }}</span>
@@ -553,4 +563,110 @@
       {% endif %}
     </div>
   {% endif %}
+{%- endmacro %}
+
+
+{% macro stat_card(label, value, sublabel=None, icon_name="confirmation_number", tone="default", metric_key=None, submetric_key=None) -%}
+  {% set tone_styles = {
+    "default": "bg-surface border-line",
+    "accent": "bg-accent-soft border-accent/30",
+    "ok": "bg-status-ok-bg border-status-ok-border",
+    "warn": "bg-status-warn-bg border-status-warn-border",
+    "danger": "bg-status-danger-bg border-status-danger-border"
+  } %}
+  {% set icon_styles = {
+    "default": "bg-surface-low text-accent-fg",
+    "accent": "bg-surface text-accent-fg",
+    "ok": "bg-surface text-status-ok",
+    "warn": "bg-surface text-status-warn",
+    "danger": "bg-surface text-status-danger"
+  } %}
+  <div class="rounded-lg border p-4 space-y-2 {{ tone_styles.get(tone, tone_styles['default']) }}">
+    <div class="flex items-start justify-between gap-2">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">{{ label }}</span>
+      <span class="w-8 h-8 rounded-md flex items-center justify-center shrink-0 {{ icon_styles.get(tone, icon_styles['default']) }}">
+        {{ icon(icon_name, "text-lg") }}
+      </span>
+    </div>
+    <p
+      class="font-mono text-2xl font-semibold text-fg tabular-nums leading-tight"
+      {% if metric_key %}data-metric="{{ metric_key }}"{% endif %}
+    >
+      {{ value }}
+    </p>
+    {% if sublabel is not none %}
+      <p
+        class="text-body-sm text-fg-muted truncate"
+        {% if submetric_key %}data-submetric="{{ submetric_key }}"{% endif %}
+      >
+        {{ sublabel }}
+      </p>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+
+{% macro admin_header(settings, event_config, active_section="dashboard", csrf_token="") -%}
+  {% set nav_items = [
+    {"id": "dashboard", "label": "Dashboard", "href": "/admin", "icon": "dashboard"},
+    {"id": "tickets", "label": "Ingressos", "href": "/admin/ingressos", "icon": "confirmation_number"},
+    {"id": "export", "label": "Exportar", "href": "/admin/exportar", "icon": "download"},
+    {"id": "settings", "label": "Configurações", "href": "/admin/configuracoes", "icon": "settings"},
+    {"id": "content", "label": "Conteúdo", "href": "/admin/conteudo", "icon": "music_note"},
+    {"id": "validations", "label": "Entradas", "href": "/admin/entradas", "icon": "qr_code_scanner"},
+    {"id": "password", "label": "Senha", "href": "/admin/senha", "icon": "lock"}
+  ] %}
+  <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="h-16 flex items-center justify-between gap-3">
+        <a href="/admin" class="flex items-center gap-2.5 min-w-0">
+          {{ crest(settings=settings, size="sm", variant="mark") }}
+          <div class="min-w-0 leading-tight">
+            <div class="font-display text-sm sm:text-base tracking-wide text-accent-fg truncate uppercase">
+              {{ event_config.republic_name }}
+            </div>
+            <div class="text-[11px] font-bold tracking-widest text-fg-muted uppercase truncate flex items-center gap-1.5">
+              <span>Admin • {{ event_config.event_name }}</span>
+            </div>
+          </div>
+        </a>
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            href="/"
+            class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-low px-3 py-1.5 text-label-sm text-fg hover:border-accent hover:text-accent-fg transition-colors"
+          >
+            {{ icon("home", "text-sm") }}
+            <span class="hidden sm:inline">Ver site</span>
+          </a>
+          {{ theme_toggle(compact=True) }}
+          {% if csrf_token %}
+            <form method="post" action="/admin/sair" class="inline">
+              {{ csrf_input(csrf_token) }}
+              <button
+                type="submit"
+                class="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-label-sm text-fg hover:border-status-danger hover:text-status-danger transition-colors"
+              >
+                {{ icon("logout", "text-sm") }}
+                <span class="hidden sm:inline">Sair</span>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 overflow-x-auto pb-2.5 -mx-1 px-1" aria-label="Menu administrativo">
+        {% for item in nav_items %}
+          {% set is_active = (item.id == active_section) %}
+          <a
+            href="{{ item.href }}"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-label-sm font-bold transition-colors border {{ 'bg-accent text-on-accent border-accent' if is_active else 'bg-transparent text-fg-muted border-transparent hover:bg-surface-low hover:text-fg' }}"
+            {% if is_active %}aria-current="page"{% endif %}
+          >
+            {{ icon(item.icon, "text-base") }}
+            <span>{{ item.label }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
 {%- endmacro %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block header %}
+  {{ ui.admin_header(
+    settings=settings,
+    event_config=event_config,
+    active_section=admin_section | default("dashboard"),
+    csrf_token=csrf_token | default("")
+  ) }}
+{% endblock %}
+
+{% block container_class %}max-w-6xl mx-auto px-4 py-6{% endblock %}
+
+{% block bottom_nav %}{% endblock %}
