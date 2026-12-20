@@ -24,6 +24,21 @@ RefundStatus = Literal["approved", "failed"]
 FAKE_SIGNATURE_HEADER = "x-fake-signature"
 
 
+class PaymentProviderError(RuntimeError):
+    """Raised when a payment provider call fails or is misconfigured."""
+
+    def __init__(
+        self,
+        message: str,
+        user_message: str = (
+            "Não foi possível comunicar com o provedor de pagamento no momento. "
+            "Tente novamente em instantes."
+        ),
+    ) -> None:
+        super().__init__(message)
+        self.user_message = user_message
+
+
 @dataclass(frozen=True)
 class PixChargeRequest:
     order_id: int
@@ -208,7 +223,14 @@ def get_payment_provider(settings: Settings | None = None) -> PaymentProvider:
         if _fake_provider_instance is None:
             _fake_provider_instance = FakePixProvider(cfg)
         return _fake_provider_instance
-    raise NotImplementedError("MercadoPagoProvider will be implemented in Phase 8.")
+    if cfg.payment_provider == "mercadopago":
+        from app.services.mercadopago import MercadoPagoProvider
+
+        return MercadoPagoProvider(cfg)
+    raise PaymentProviderError(
+        f"Unsupported payment provider: {cfg.payment_provider}",
+        user_message="Provedor de pagamento não suportado.",
+    )
 
 
 def reset_fake_provider() -> None:
