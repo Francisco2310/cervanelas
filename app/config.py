@@ -63,6 +63,13 @@ class Settings(BaseSettings):
     payment_provider: Literal["fake", "mercadopago"] = "fake"
     webhook_secret: str = "dev-webhook-secret-troque"
 
+    # Mercado Pago settings (Orders API by default; legacy Payments API optional)
+    mp_api_mode: Literal["orders", "payments"] = "orders"
+    mp_access_token: str = ""
+    mp_webhook_secret: str = ""
+    mp_api_base_url: str = "https://api.mercadopago.com"
+    mp_timeout_seconds: float = 15.0
+
     # Brand asset paths relative to app/static/
     brand_logo_light: str = "brand/brasao-claro.svg"
     brand_logo_dark: str = "brand/brasao-escuro.svg"
