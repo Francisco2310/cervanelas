@@ -55,6 +55,13 @@ def test_styleguide_enabled_in_dev(monkeypatch) -> None:
 def test_styleguide_disabled_in_prod(monkeypatch) -> None:
     get_settings.cache_clear()
     monkeypatch.setenv("APP_ENV", "prod")
+    monkeypatch.setenv("SECRET_KEY", "prod-test-secret-key-with-more-than-24-chars")
+    monkeypatch.setenv("PAYMENT_PROVIDER", "mercadopago")
+    monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-smoke-token")
+    monkeypatch.setenv("MP_WEBHOOK_SECRET", "smoke-webhook-secret")
+    monkeypatch.setenv("EMAIL_PROVIDER", "resend")
+    monkeypatch.setenv("RESEND_API_KEY", "re_smoke_test_key")
+    monkeypatch.setenv("RECONCILE_INTERVAL_SECONDS", "0")
     get_settings.cache_clear()
     try:
         assert not Settings().is_dev

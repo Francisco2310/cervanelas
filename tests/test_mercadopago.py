@@ -649,6 +649,9 @@ def test_production_blocks_dev_routes_fake_provider_and_simular_erro(
     monkeypatch.setenv("PAYMENT_PROVIDER", "mercadopago")
     monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-prod-token")
     monkeypatch.setenv("MP_WEBHOOK_SECRET", "prod-wh-secret")
+    monkeypatch.setenv("EMAIL_PROVIDER", "resend")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_prod_key_123456")
+    monkeypatch.setenv("RECONCILE_INTERVAL_SECONDS", "0")
     get_settings.cache_clear()
 
     def handler(request: httpx.Request) -> httpx.Response:

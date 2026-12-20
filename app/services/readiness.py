@@ -50,6 +50,8 @@ _DYNAMIC_LEGAL_TOKENS = frozenset(
         "{{instagram}}",
         "{{nome_evento}}",
         "{{nome_republica}}",
+        "{{republica}}",
+        "{{termos_versao}}",
     }
 )
 
