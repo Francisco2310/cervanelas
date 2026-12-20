@@ -16,6 +16,16 @@ class Base(DeclarativeBase):
     """Declarative base for all ORM models."""
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Normalize Postgres URLs (Render/Neon) to use the SQLAlchemy psycopg v3 driver."""
+    url = (database_url or "").strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 def _ensure_sqlite_dir(database_url: str) -> None:
     """Create parent directory for local SQLite file URLs if needed."""
     prefix = "sqlite:///"
@@ -29,10 +39,21 @@ def _ensure_sqlite_dir(database_url: str) -> None:
 
 
 def create_db_engine(database_url: str | None = None) -> Engine:
-    url = database_url or get_settings().database_url
+    raw_url = database_url or get_settings().database_url
+    url = normalize_database_url(raw_url)
     _ensure_sqlite_dir(url)
-    connect_args = {"check_same_thread": False, "timeout": 30} if url.startswith("sqlite") else {}
-    return create_engine(url, connect_args=connect_args, future=True)
+    if url.startswith("sqlite"):
+        return create_engine(
+            url,
+            connect_args={"check_same_thread": False, "timeout": 30},
+            future=True,
+        )
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        pool_recycle=300,
+        future=True,
+    )
 
 
 engine = create_db_engine()
