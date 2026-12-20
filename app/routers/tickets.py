@@ -22,6 +22,10 @@ from app.services.gate import (
 )
 from app.services.orders import BRT_TZ, as_utc, get_latest_payment, is_sales_open
 from app.services.qr import QrColor, build_ticket_public_url, get_cached_ticket_qr_png
+from app.services.refunds import (
+    is_before_cancellation_deadline,
+    is_order_within_refund_days,
+)
 from app.web import build_base_context, render_page
 
 router = APIRouter(tags=["tickets"])
@@ -145,11 +149,20 @@ def my_tickets_page(
                     }
                 )
 
+    event_config = ctx["event_config"]
+    deadline_open = is_before_cancellation_deadline(event_config)
+    can_cancel_any = deadline_open and any(
+        entry["order"].status == "paid"
+        and is_order_within_refund_days(entry["order"], event_config)
+        for entry in active_tickets
+    )
+
     ctx["active_tickets"] = active_tickets
     ctx["pending_orders"] = pending_orders
     ctx["history_tickets"] = history_tickets
     ctx["expired_orders"] = expired_orders
-    ctx["sales_open"] = is_sales_open(ctx["event_config"])
+    ctx["can_cancel_any"] = can_cancel_any
+    ctx["sales_open"] = is_sales_open(event_config)
     return render_page(request, "tickets/my_tickets.html", ctx)
 
 
