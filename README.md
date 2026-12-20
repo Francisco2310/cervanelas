@@ -2,7 +2,7 @@
 
 Site de venda e validação de ingressos (Pix via Mercado Pago, QR code ao portador com brasão, portaria pelo celular e painel administrativo).
 
-> **Status atual:** Fase 5 — Portaria (em revisão).
+> **Status atual:** Fase 7 — Painel administrativo (em revisão).
 
 ## Requisitos
 
@@ -89,6 +89,12 @@ Rotas disponíveis:
 | `WEBHOOK_SECRET` | `dev-webhook-secret-troque` | Segredo HMAC-SHA256 para validar webhooks simulados |
 | `STAFF_COOKIE_NAME` | `sk_staff` | Nome do cookie assinado da sessão de portaria (`pin_version`, sem expiração por tempo) |
 | `STAFF_INITIAL_PIN` | `123456` | PIN inicial gravado em `event_config.pin_hash` apenas se estiver vazio (em `prod`, valor padrão `"123456"` é recusado) |
+| `ADMIN_COOKIE_NAME` | `sk_admin` | Nome do cookie assinado da sessão administrativa |
+| `ADMIN_SESSION_MAX_AGE_SECONDS` | `86400` | Validade da sessão do admin (24 h) |
+| `ADMIN_INITIAL_USER` | `admin` | Usuário inicial do admin (populado se `event_config.admin_user` estiver vazio) |
+| `ADMIN_INITIAL_PASSWORD` | `admin123456` | Senha inicial em dev/test (em `prod`, o valor padrão `"admin123456"` é recusado) |
+| `ADMIN_PASSWORD_HASH` | vazio | Hash Argon2 opcional via `.env` (tem prioridade sobre `ADMIN_INITIAL_PASSWORD`) |
+| `UPLOADS_DIR` | `data/uploads` | Diretório local onde as fotos enviadas pelo admin são armazenadas |
 
 ### Simulação de Pix em desenvolvimento (`APP_ENV=dev`)
 
@@ -121,6 +127,23 @@ Para abrir os ingressos e testar a leitura do QR code em 2 celulares diferentes 
 - `GET /cancelar/solicitado?r=<ids>` — confirmação do reembolso solicitado com o prazo dinâmico `event_config.refund_eta` ("pode levar até ...").
 - `GET /cancelar/indisponivel` — regras e prazos configurados (`event_config.refund_days` e `event_config.cancellation_deadline`).
 - Em `APP_ENV=dev`, a tela `/cancelar` exibe um checkbox discreto **MODO DEV** (`simular_erro=1`) para testar o estado **Erro no reembolso** (`502`) mantendo os ingressos ativos.
+
+## Painel administrativo (Fase 7)
+
+Credenciais iniciais em desenvolvimento (`APP_ENV=dev`): usuário **`admin`**, senha **`admin123456`**. Em produção (`APP_ENV=prod`), defina `ADMIN_PASSWORD_HASH` ou uma senha forte em `ADMIN_INITIAL_PASSWORD` e troque pela página `/admin/senha`.
+
+- `GET/POST /admin/entrar` — login do admin (rate limit de 5 erros / 5 min por IP, CSRF e aviso de senha padrão em dev).
+- `POST /admin/sair` — encerra a sessão administrativa (`POST` com CSRF).
+- `GET /admin` — dashboard com 5 cards de métricas, polling automático a cada 8 s, atalhos rápidos, últimos pedidos e últimas validações.
+- `GET /admin/metricas` — endpoint JSON de métricas ao vivo (`401` JSON sem sessão).
+- `GET /admin/ingressos` — busca por nome, e-mail, CPF (com ou sem pontuação), código curto ou `#pedido`, e filtro por status.
+- `GET /admin/pedidos/{order_id}` — detalhe do pedido, comprador, pagamento Pix, histórico de reembolsos e reembolso manual excepcional (`POST /admin/ingressos/{ticket_id}/reembolsar` com confirmação obrigatória).
+- `GET /admin/exportar` — página de exportação de contingência com links para CSV (`/admin/exportar/validos.csv`, UTF-8 BOM) e PDF imprimível (`/admin/exportar/validos.pdf`, A4 com brasão e faixa dupla vinho).
+- `GET/POST /admin/configuracoes` — edição ao vivo de todos os parâmetros do evento (`event_date`, `venue`, `price_amount`, `sales_end`, `cancellation_deadline`, etc.).
+- `POST /admin/configuracoes/pin` — troca de PIN da portaria (incrementa `pin_version` e desconecta imediatamente todas as sessões da equipe).
+- `GET /admin/conteudo` — edição de textos da Home, contatos, gestão de line-up (adicionar/remover) e upload seguro de fotos (`hero`, `stage`, `bar`; JPG/PNG/WEBP até 5 MB; entrega via `GET /uploads/{filename}`).
+- `GET /admin/entradas` — log cronológico de validações da portaria com contadores e filtros (`ok`, `used`, `invalid`, código curto).
+- `GET/POST /admin/senha` — troca de senha do admin (invalida imediatamente sessões antigas).
 
 ## Como rodar os testes
 
