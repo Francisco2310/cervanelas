@@ -58,6 +58,7 @@ def client(
     monkeypatch.setenv("EMAIL_PROVIDER", "console")
     monkeypatch.setenv("SECRET_KEY", "test-secret-key-for-pytest-only-123456")
     monkeypatch.setenv("UPLOADS_DIR", str(tmp_path / "uploads"))
+    monkeypatch.setenv("RECONCILE_INTERVAL_SECONDS", "0")
     get_settings.cache_clear()
     login_rate_limiter.reset()
     password_reset_rate_limiter.reset()

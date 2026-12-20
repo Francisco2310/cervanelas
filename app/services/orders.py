@@ -300,7 +300,15 @@ def reconcile_pending_payments(db: Session, provider: PaymentProvider) -> int:
     for payment in pending_payments:
         if not payment.mp_payment_id:
             continue
-        remote = provider.get_payment_status(payment.mp_payment_id)
+        try:
+            remote = provider.get_payment_status(payment.mp_payment_id)
+        except PaymentProviderError as exc:
+            logger.warning(
+                "Could not reconcile pending payment %s with provider: %s",
+                payment.mp_payment_id,
+                exc,
+            )
+            continue
         if remote.status == "approved":
             result = apply_provider_payment_status(db, payment.mp_payment_id, "approved")
             if result == "paid":

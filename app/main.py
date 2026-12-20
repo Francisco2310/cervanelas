@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Awaitable, Callable
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -13,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.config import STATIC_DIR, get_settings
+from app.config import STATIC_DIR, get_settings, validate_production_settings
 from app.db import Base, SessionLocal, engine, get_db
 from app.models import EventConfig
 from app.routers.admin import router as admin_router
@@ -24,7 +25,8 @@ from app.routers.legal import router as legal_router
 from app.routers.refunds import router as refunds_router
 from app.routers.tickets import router as tickets_router
 from app.seed import DEFAULT_CONTENT_ENTRIES, ensure_seed_data
-from app.services.orders import is_sales_open
+from app.services.orders import is_sales_open, reconcile_pending_payments
+from app.services.payments import get_payment_provider
 from app.services.qr import QrColor, build_ticket_public_url, generate_ticket_qr_png
 from app.web import build_base_context, get_or_create_csrf_token, render_page
 
@@ -80,20 +82,76 @@ def _render_error_page(
     return render_page(request, "errors/http_error.html", ctx, status_code=status_code)
 
 
+def _run_reconciliation_once() -> int:
+    """Execute one RF12 reconciliation pass in a dedicated DB session."""
+    settings = get_settings()
+    provider = get_payment_provider(settings)
+    with SessionLocal() as db:
+        return reconcile_pending_payments(db, provider)
+
+
+async def _reconciliation_loop(interval_seconds: int) -> None:
+    """Periodically reconcile pending Pix payments (RF12 fallback)."""
+    while True:
+        await asyncio.sleep(interval_seconds)
+        try:
+            updated = await asyncio.to_thread(_run_reconciliation_once)
+            if updated:
+                logger.info("RF12 reconciliation updated %d pending payment(s).", updated)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("RF12 background reconciliation loop failed.")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    settings = get_settings()
+    validate_production_settings(settings)
+
     # Ensure schema exists for local quickstart even before manual migration,
     # and populate idempotent placeholder seeds.
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         ensure_seed_data(db)
-    yield
+
+    reconcile_task: asyncio.Task[None] | None = None
+    if settings.reconcile_interval_seconds > 0 and settings.app_env != "test":
+        reconcile_task = asyncio.create_task(
+            _reconciliation_loop(settings.reconcile_interval_seconds)
+        )
+    try:
+        yield
+    finally:
+        if reconcile_task is not None:
+            reconcile_task.cancel()
+            try:
+                await reconcile_task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(
     title="Só Kanelas: Cervanelas",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def security_headers_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if get_settings().app_env == "prod":
+        response.headers.setdefault(
+            "Strict-Transport-Security",
+            "max-age=31536000; includeSubDomains",
+        )
+    return response
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(legal_router)

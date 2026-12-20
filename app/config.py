@@ -62,6 +62,7 @@ class Settings(BaseSettings):
     # Payment provider settings (fake allowed only in dev/test)
     payment_provider: Literal["fake", "mercadopago"] = "fake"
     webhook_secret: str = "dev-webhook-secret-troque"
+    reconcile_interval_seconds: int = 60
 
     # Mercado Pago settings (Orders API by default; legacy Payments API optional)
     mp_api_mode: Literal["orders", "payments"] = "orders"
@@ -97,3 +98,47 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def validate_production_settings(settings: Settings) -> None:
+    """Fail fast in production when critical secrets or providers are misconfigured."""
+    if settings.app_env != "prod":
+        return
+
+    errors: list[str] = []
+    secret_key = (settings.secret_key or "").strip()
+    if not secret_key or secret_key == "troque-esta-chave" or len(secret_key) < 24:
+        errors.append(
+            "SECRET_KEY inválida ou curta demais (defina uma chave aleatória com pelo menos 24 caracteres)."
+        )
+
+    if settings.payment_provider == "fake":
+        errors.append(
+            "PAYMENT_PROVIDER=fake não é permitido em produção (configure 'mercadopago')."
+        )
+    elif settings.payment_provider == "mercadopago":
+        if not (settings.mp_access_token or "").strip():
+            errors.append("MP_ACCESS_TOKEN é obrigatório quando PAYMENT_PROVIDER=mercadopago.")
+        if not (settings.mp_webhook_secret or "").strip():
+            errors.append("MP_WEBHOOK_SECRET é obrigatório quando PAYMENT_PROVIDER=mercadopago.")
+
+    if settings.email_provider == "console":
+        errors.append(
+            "EMAIL_PROVIDER=console não é permitido em produção (configure 'resend' ou 'smtp')."
+        )
+    elif settings.email_provider == "resend":
+        if not (settings.resend_api_key or "").strip():
+            errors.append("RESEND_API_KEY é obrigatório quando EMAIL_PROVIDER=resend.")
+    elif settings.email_provider == "smtp":
+        if not (
+            (settings.smtp_host or "").strip()
+            and (settings.smtp_user or "").strip()
+            and (settings.smtp_password or "").strip()
+        ):
+            errors.append(
+                "SMTP_HOST, SMTP_USER e SMTP_PASSWORD são obrigatórios quando EMAIL_PROVIDER=smtp."
+            )
+
+    if errors:
+        joined = " | ".join(errors)
+        raise RuntimeError(f"Configuração de produção inválida: {joined}")
