@@ -287,7 +287,8 @@ def test_my_tickets_unified_carousel_history_and_user_isolation(
     assert alice_used.short_code in html
     assert "19/12/2026 às 22:30" in html
     assert alice_refunded.short_code in html
-    assert "QR Code desativado — ingresso reembolsado" in html
+    assert "Reembolsado em " in html
+    assert "QR Code desativado" in html
 
     # Strict isolation: Bob's ticket never appears for Alice
     assert bob_ticket.short_code not in html
