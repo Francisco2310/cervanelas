@@ -15,10 +15,23 @@
         </h1>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <form method="post" action="/admin/pedidos/reconciliar" class="inline">
+          {{ ui.csrf_input(csrf_token) }}
+          <input type="hidden" name="next_url" value="/admin" />
+          {{ ui.button("Sincronizar pendentes", variant="secondary", size="sm", type="submit", icon_name="refresh") }}
+        </form>
+        {{ ui.button("Checklist", variant="secondary", size="sm", href="/admin/checklist", icon_name="verified") }}
         {{ ui.button("Exportar CSV", variant="secondary", size="sm", href="/admin/exportar/validos.csv", icon_name="download") }}
         {{ ui.button("Exportar PDF", variant="primary", size="sm", href="/admin/exportar/validos.pdf", icon_name="receipt_long") }}
       </div>
     </div>
+
+    {% if flash_ok %}
+      {{ ui.alert(flash_ok, tone="ok", title="Atualizado") }}
+    {% endif %}
+    {% if flash_error %}
+      {{ ui.alert(flash_error, tone="danger", title="Atenção") }}
+    {% endif %}
 
     {% if admin_using_default_password %}
       {{ ui.alert(

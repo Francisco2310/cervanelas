@@ -1,0 +1,183 @@
+{% extends "admin/base_admin.html" %}
+{% set admin_section = "checklist" %}
+
+{% block title %}Checklist do Evento — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">
+          Prontidão para produção e dia do evento
+        </p>
+        <h1 class="font-display text-headline-lg-mobile sm:text-display-lg text-fg">
+          Checklist
+        </h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="post" action="/admin/pedidos/reconciliar" class="inline">
+          {{ ui.csrf_input(csrf_token) }}
+          <input type="hidden" name="next_url" value="/admin/checklist" />
+          {{ ui.button("Sincronizar pendentes", variant="secondary", size="sm", type="submit", icon_name="refresh") }}
+        </form>
+        {{ ui.button("Exportar contingência", variant="primary", size="sm", href="/admin/exportar", icon_name="download") }}
+      </div>
+    </div>
+
+    {% if flash_ok %}
+      {{ ui.alert(flash_ok, tone="ok", title="Atualizado") }}
+    {% endif %}
+    {% if flash_error %}
+      {{ ui.alert(flash_error, tone="danger", title="Atenção") }}
+    {% endif %}
+
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="Resumo da prontidão">
+      {{ ui.stat_card(
+        "Itens OK",
+        readiness.ok_count,
+        sublabel="Verificados automaticamente",
+        icon_name="check_circle",
+        tone="ok"
+      ) }}
+      {{ ui.stat_card(
+        "Avisos",
+        readiness.warnings_count,
+        sublabel="Pendências ou modo dev",
+        icon_name="warning",
+        tone="warn"
+      ) }}
+      {{ ui.stat_card(
+        "Bloqueios",
+        readiness.blockers_count,
+        sublabel="Obrigatório resolver antes de prod",
+        icon_name="error",
+        tone="danger"
+      ) }}
+    </section>
+
+    {% call ui.card(class="p-5 space-y-3") %}
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-title-md text-fg">URL do Webhook (Mercado Pago)</h2>
+          <p class="text-body-sm text-fg-muted">
+            Cadastre este endereço no painel Webhooks do Mercado Pago e habilite o evento correspondente ao modo configurado (Orders ou Payments).
+          </p>
+        </div>
+        <button
+          type="button"
+          id="copy-webhook-btn"
+          data-copy="{{ readiness.webhook_url }}"
+          class="inline-flex items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface-low px-3 py-2 text-label-sm font-bold text-fg hover:border-accent hover:text-accent-fg transition-colors shrink-0"
+        >
+          {{ ui.icon("content_copy", "text-base") }}
+          <span id="copy-webhook-label">Copiar URL</span>
+        </button>
+      </div>
+      <div class="rounded-md border border-line bg-surface-low px-3.5 py-2.5 font-mono text-mono-sm text-fg break-all">
+        {{ readiness.webhook_url }}
+      </div>
+    {% endcall %}
+
+    {% if readiness.pending_placeholders %}
+      {{ ui.alert(
+        "Placeholders ainda não preenchidos: " ~ (readiness.pending_placeholders | join(", ")),
+        tone="warn",
+        title="Conteúdo pendente"
+      ) }}
+    {% endif %}
+
+    {% call ui.card(class="overflow-hidden") %}
+      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between gap-2">
+        <h2 class="text-title-md text-fg">Verificações automáticas</h2>
+        <span class="font-mono text-mono-sm text-fg-muted">Sem exibição de segredos</span>
+      </div>
+      <div class="divide-y divide-line">
+        {% for item in readiness["items"] %}
+          {% set status_map = {
+            "ok": ("OK", "ok"),
+            "warn": ("Aviso", "warn"),
+            "blocker": ("Bloqueio", "danger")
+          } %}
+          {% set s_label, s_tone = status_map.get(item.status, (item.status, "neutral")) %}
+          <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                {{ ui.badge(s_label, s_tone) }}
+                <span class="font-mono text-[11px] uppercase tracking-wider text-fg-muted">{{ item.category }}</span>
+                <span class="text-label-lg text-fg">{{ item.label }}</span>
+              </div>
+              <p class="text-body-sm text-fg-muted">{{ item.detail }}</p>
+            </div>
+            {% if item.action_href %}
+              <div class="shrink-0">
+                {{ ui.button("Abrir", variant="secondary", size="sm", href=item.action_href) }}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endcall %}
+
+    {% call ui.card(class="p-5 space-y-4") %}
+      <div class="space-y-1">
+        <h2 class="text-title-md text-fg">Checklist operacional do dia do evento</h2>
+        <p class="text-body-sm text-fg-muted">Roteiro rápido para a equipe de organização e portaria.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-md border border-line bg-surface-low p-4 space-y-2">
+          <h3 class="text-label-lg text-accent-fg uppercase tracking-wider font-mono text-xs">24h antes</h3>
+          <ul class="space-y-1.5 text-body-sm text-fg">
+            <li>• Confirmar data, horário, local, mapa e line-up em /admin.</li>
+            <li>• Testar compra real de R$ 1,00 e reembolso pelo painel.</li>
+            <li>• Confirmar que não há placeholders {{ "{{...}}" }} pendentes.</li>
+          </ul>
+        </div>
+        <div class="rounded-md border border-line bg-surface-low p-4 space-y-2">
+          <h3 class="text-label-lg text-accent-fg uppercase tracking-wider font-mono text-xs">2h antes da abertura</h3>
+          <ul class="space-y-1.5 text-body-sm text-fg">
+            <li>• Trocar o PIN da portaria para o definitivo e avisar a equipe.</li>
+            <li>• Baixar CSV e imprimir PDF de ingressos válidos (plano B).</li>
+            <li>• Testar câmera do leitor de QR em 2 celulares com 4G.</li>
+          </ul>
+        </div>
+        <div class="rounded-md border border-line bg-surface-low p-4 space-y-2">
+          <h3 class="text-label-lg text-accent-fg uppercase tracking-wider font-mono text-xs">Durante a festa</h3>
+          <ul class="space-y-1.5 text-body-sm text-fg">
+            <li>• Conferir sempre documento físico com foto (18+).</li>
+            <li>• Se houver Pix pago atrasado, clicar em "Sincronizar pendentes".</li>
+            <li>• Sem internet? Validar pelo PDF impresso e marcar o código.</li>
+          </ul>
+        </div>
+      </div>
+    {% endcall %}
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var btn = document.getElementById("copy-webhook-btn");
+      var label = document.getElementById("copy-webhook-label");
+      if (!btn || !label) return;
+      btn.addEventListener("click", function () {
+        var text = btn.getAttribute("data-copy") || "";
+        if (!text) return;
+        function done() {
+          var prev = label.textContent;
+          label.textContent = "Copiado!";
+          setTimeout(function () { label.textContent = prev; }, 2000);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {});
+        } else {
+          var area = document.createElement("textarea");
+          area.value = text;
+          document.body.appendChild(area);
+          area.select();
+          try { document.execCommand("copy"); done(); } catch (e) {}
+          document.body.removeChild(area);
+        }
+      });
+    })();
+  </script>
+{% endblock %}

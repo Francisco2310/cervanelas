@@ -32,9 +32,10 @@ from app.services.exports import (
     query_valid_paid_tickets,
 )
 from app.services.gate import normalize_short_code_input
-from app.services.orders import get_latest_payment
+from app.services.orders import get_latest_payment, reconcile_pending_payments
 from app.services.payments import get_payment_provider
 from app.services.rate_limit import admin_login_rate_limiter
+from app.services.readiness import build_event_readiness_report
 from app.services.refunds import admin_manual_ticket_refund, compute_ticket_refund_amount
 from app.services.security import hash_password, verify_csrf_token, verify_password
 from app.web import build_base_context, get_client_ip, render_page
@@ -176,7 +177,12 @@ def admin_logout(
 
 
 @router.get("/admin", response_class=HTMLResponse)
-def admin_dashboard(request: Request, db: Session = Depends(get_db)) -> Response:
+def admin_dashboard(
+    request: Request,
+    ok: str = Query(default=""),
+    error: str = Query(default=""),
+    db: Session = Depends(get_db),
+) -> Response:
     config, redirect_resp = _require_admin_html(request, db)
     if redirect_resp is not None:
         return redirect_resp
@@ -205,7 +211,62 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db)) -> Response
         and bool(config.admin_password_hash)
         and verify_password(config.admin_password_hash, "admin123456")
     )
+    ctx["flash_ok"] = ok or None
+    ctx["flash_error"] = error or None
     return render_page(request, "admin/dashboard.html", ctx)
+
+
+@router.post("/admin/pedidos/reconciliar")
+def admin_reconcile_pending_orders(
+    request: Request,
+    next_url: str = Form(default="/admin"),
+    csrf_token: str = Form(default=""),
+    db: Session = Depends(get_db),
+) -> RedirectResponse:
+    _ensure_csrf(request, csrf_token)
+    _, redirect_resp = _require_admin_html(request, db)
+    if redirect_resp is not None:
+        return redirect_resp
+
+    target = next_url if next_url in ("/admin", "/admin/checklist") else "/admin"
+    settings = get_settings()
+    provider = get_payment_provider(settings)
+    try:
+        updated = reconcile_pending_payments(db, provider)
+    except Exception:
+        return _redirect_with_flash(
+            target,
+            error="Não foi possível sincronizar pagamentos pendentes agora. Tente novamente.",
+        )
+
+    if updated == 0:
+        return _redirect_with_flash(
+            target,
+            ok="Sincronização concluída: nenhum pedido pendente precisou ser atualizado.",
+        )
+    return _redirect_with_flash(
+        target,
+        ok=f"Sincronização concluída: {updated} pedido(s) atualizado(s).",
+    )
+
+
+@router.get("/admin/checklist", response_class=HTMLResponse)
+def admin_checklist_page(
+    request: Request,
+    ok: str = Query(default=""),
+    error: str = Query(default=""),
+    db: Session = Depends(get_db),
+) -> Response:
+    config, redirect_resp = _require_admin_html(request, db)
+    if redirect_resp is not None:
+        return redirect_resp
+
+    settings = get_settings()
+    ctx = build_base_context(request, db)
+    ctx["readiness"] = build_event_readiness_report(db, settings, config)
+    ctx["flash_ok"] = ok or None
+    ctx["flash_error"] = error or None
+    return render_page(request, "admin/checklist.html", ctx)
 
 
 @router.get("/admin/metricas")
