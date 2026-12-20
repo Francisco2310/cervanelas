@@ -89,8 +89,8 @@
       </div>
     {% endcall %}
 
-    {# Simulador Pix — visível somente em APP_ENV=dev #}
-    {% if settings.is_dev and payment %}
+    {# Simulador Pix — visível somente em APP_ENV=dev e provider fake #}
+    {% if settings.is_dev and settings.payment_provider == "fake" and payment %}
       {% call ui.card(variant="subtle", class="p-4 space-y-3 border-dashed border-accent") %}
         <div class="flex items-center justify-between gap-2">
           <p class="text-label-sm uppercase tracking-wider text-accent-fg font-bold">

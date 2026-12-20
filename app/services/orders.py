@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 import secrets
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import EventConfig, Order, Payment, Ticket, User, utcnow
-from app.services.payments import PaymentProvider, PixChargeRequest
+from app.services.payments import PaymentProvider, PaymentProviderError, PixChargeRequest
+
+logger = logging.getLogger(__name__)
 
 # Unambiguous uppercase alphanumeric alphabet (excludes I, O, 0, 1).
 SHORT_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -170,7 +173,11 @@ def create_pix_order(
         payer_cpf=user.cpf,
         expires_at=expires_at,
     )
-    charge = provider.create_pix_charge(charge_req)
+    try:
+        charge = provider.create_pix_charge(charge_req)
+    except Exception:
+        db.rollback()
+        raise
 
     payment = Payment(
         order_id=order.id,
@@ -195,6 +202,10 @@ def apply_provider_payment_status(
 ) -> str:
     """Apply provider payment status idempotently (RF10, RF11)."""
     payment = db.scalar(select(Payment).where(Payment.mp_payment_id == mp_payment_id))
+    if payment is None and mp_payment_id:
+        payment = db.scalar(
+            select(Payment).where(func.upper(Payment.mp_payment_id) == mp_payment_id.upper())
+        )
     if payment is None:
         return "not_found"
 
@@ -252,7 +263,15 @@ def expire_overdue_order_if_needed(
 
     # Fallback check with provider before marking as expired (RF12).
     if payment.mp_payment_id:
-        remote = provider.get_payment_status(payment.mp_payment_id)
+        try:
+            remote = provider.get_payment_status(payment.mp_payment_id)
+        except PaymentProviderError as exc:
+            logger.warning(
+                "Could not verify overdue payment %s with provider: %s",
+                payment.mp_payment_id,
+                exc,
+            )
+            return order
         if remote.status == "approved":
             apply_provider_payment_status(db, payment.mp_payment_id, "approved")
             db.refresh(order)

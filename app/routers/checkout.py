@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import get_settings
@@ -25,12 +26,14 @@ from app.services.orders import (
 from app.services.payments import (
     FAKE_SIGNATURE_HEADER,
     FakePixProvider,
+    PaymentProviderError,
     get_payment_provider,
     sign_fake_webhook_payload,
 )
 from app.services.security import verify_csrf_token
 from app.web import build_base_context, render_page
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["checkout"])
 
 MAX_SQL_INT = 2_147_483_647
@@ -86,7 +89,15 @@ def sync_order_status(db: Session, order: Order) -> Order:
     provider = get_payment_provider()
     payment = get_latest_payment(order)
     if payment is not None and payment.mp_payment_id:
-        remote = provider.get_payment_status(payment.mp_payment_id)
+        try:
+            remote = provider.get_payment_status(payment.mp_payment_id)
+        except PaymentProviderError as exc:
+            logger.warning(
+                "Could not sync payment %s with provider: %s",
+                payment.mp_payment_id,
+                exc,
+            )
+            return order
         if remote.status == "approved":
             apply_provider_payment_status(db, payment.mp_payment_id, "approved")
             db.refresh(order)
@@ -171,13 +182,21 @@ def checkout_create_order(
         return render_page(request, "checkout/confirm.html", ctx, status_code=400)
 
     provider = get_payment_provider(settings)
-    order, _payment = create_pix_order(
-        db=db,
-        user=user,
-        quantity=qty,
-        event_config=ctx["event_config"],
-        provider=provider,
-    )
+    try:
+        order, _payment = create_pix_order(
+            db=db,
+            user=user,
+            quantity=qty,
+            event_config=ctx["event_config"],
+            provider=provider,
+        )
+    except PaymentProviderError as exc:
+        logger.warning("Failed to create Pix order: %s", exc)
+        ctx["quantity"] = qty
+        ctx["unit_price"] = ctx["event_config"].price_amount
+        ctx["total_amount"] = ctx["event_config"].price_amount * qty
+        ctx["form_error"] = exc.user_message
+        return render_page(request, "checkout/confirm.html", ctx, status_code=502)
     return RedirectResponse(url=f"/pagamento/{order.id}", status_code=303)
 
 
@@ -325,24 +344,35 @@ def renew_expired_order_pix(
         return render_page(request, "checkout/sales_closed.html", ctx, status_code=400)
 
     provider = get_payment_provider(settings)
-    new_order, _new_payment = create_pix_order(
-        db=db,
-        user=user,
-        quantity=old_order.quantity,
-        event_config=ctx["event_config"],
-        provider=provider,
-    )
+    try:
+        new_order, _new_payment = create_pix_order(
+            db=db,
+            user=user,
+            quantity=old_order.quantity,
+            event_config=ctx["event_config"],
+            provider=provider,
+        )
+    except PaymentProviderError as exc:
+        logger.warning("Failed to renew Pix for expired order %s: %s", old_order.id, exc)
+        ctx["status_code"] = 502
+        ctx["error_title"] = "Erro ao gerar novo Pix"
+        ctx["error_message"] = exc.user_message
+        return render_page(request, "errors/http_error.html", ctx, status_code=502)
     return RedirectResponse(url=f"/pagamento/{new_order.id}", status_code=303)
 
 
-def _extract_payment_id(payload: object) -> str | None:
-    if not isinstance(payload, dict):
-        return None
-    data = payload.get("data")
-    if isinstance(data, dict) and data.get("id"):
-        return str(data["id"])
-    if payload.get("payment_id"):
-        return str(payload["payment_id"])
+def _extract_payment_id(payload: object, query_params: dict[str, str] | None = None) -> str | None:
+    if isinstance(payload, dict):
+        data = payload.get("data")
+        if isinstance(data, dict) and data.get("id"):
+            return str(data["id"]).strip()
+        if payload.get("payment_id"):
+            return str(payload["payment_id"]).strip()
+    if query_params:
+        for key in ("data.id", "id"):
+            val = str(query_params.get(key) or "").strip()
+            if val:
+                return val
     return None
 
 
@@ -354,11 +384,12 @@ async def payment_webhook(
     settings = get_settings()
     provider = get_payment_provider(settings)
     raw_body = await request.body()
+    query_params = dict(request.query_params)
 
     if not provider.verify_webhook_signature(
         headers=dict(request.headers),
         raw_body=raw_body,
-        query_params=dict(request.query_params),
+        query_params=query_params,
     ):
         return JSONResponse({"detail": "Assinatura de webhook inválida."}, status_code=401)
 
@@ -367,13 +398,26 @@ async def payment_webhook(
     except (UnicodeDecodeError, json.JSONDecodeError):
         return JSONResponse({"detail": "Payload inválido."}, status_code=400)
 
-    mp_payment_id = _extract_payment_id(payload)
+    mp_payment_id = _extract_payment_id(payload, query_params)
     if not mp_payment_id:
         return JSONResponse({"detail": "Identificador de pagamento ausente."}, status_code=400)
 
-    remote_status = provider.get_payment_status(mp_payment_id)
-    result = apply_provider_payment_status(db, mp_payment_id, remote_status.status)
-    return JSONResponse({"ok": True, "payment_id": mp_payment_id, "result": result})
+    payment = db.scalar(select(Payment).where(Payment.mp_payment_id == mp_payment_id))
+    if payment is None:
+        payment = db.scalar(
+            select(Payment).where(func.upper(Payment.mp_payment_id) == mp_payment_id.upper())
+        )
+    if payment is None or not payment.mp_payment_id:
+        return JSONResponse({"ok": True, "payment_id": mp_payment_id, "result": "not_found"})
+
+    try:
+        remote_status = provider.get_payment_status(payment.mp_payment_id)
+    except PaymentProviderError as exc:
+        logger.warning("Webhook failed querying payment %s: %s", payment.mp_payment_id, exc)
+        return JSONResponse({"detail": exc.user_message}, status_code=502)
+
+    result = apply_provider_payment_status(db, payment.mp_payment_id, remote_status.status)
+    return JSONResponse({"ok": True, "payment_id": payment.mp_payment_id, "result": result})
 
 
 @router.post("/_dev/pagamentos/{payment_id}/simular")
