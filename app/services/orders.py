@@ -57,6 +57,31 @@ def is_sales_open(event_config: EventConfig, now: datetime | None = None) -> boo
         ).astimezone(timezone.utc)
         return current <= cutoff_dt
 
+    # Brazilian date only (DD/MM/YYYY): treat cutoff as 23:59:59 UTC-3.
+    if len(raw) == 10 and raw[2] == "/" and raw[5] == "/":
+        try:
+            cutoff_date = datetime.strptime(raw, "%d/%m/%Y").date()
+        except ValueError:
+            return True
+        cutoff_dt = datetime(
+            cutoff_date.year,
+            cutoff_date.month,
+            cutoff_date.day,
+            23,
+            59,
+            59,
+            tzinfo=BRT_TZ,
+        ).astimezone(timezone.utc)
+        return current <= cutoff_dt
+
+    # Brazilian date + time (DD/MM/YYYY HH:MM) -> UTC-3.
+    if len(raw) == 16 and raw[2] == "/" and raw[5] == "/" and raw[10] == " " and raw[13] == ":":
+        try:
+            parsed_br = datetime.strptime(raw, "%d/%m/%Y %H:%M")
+        except ValueError:
+            return True
+        return current <= parsed_br.replace(tzinfo=BRT_TZ).astimezone(timezone.utc)
+
     # Full ISO datetime format.
     normalized = raw[:-1] + "+00:00" if raw.endswith("Z") else raw
     try:

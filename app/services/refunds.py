@@ -448,3 +448,178 @@ def request_tickets_refund(
         )
 
     return result
+
+
+@dataclass(frozen=True)
+class AdminManualRefundResult:
+    ok: bool
+    refund: Refund | None
+    ticket: Ticket | None
+    error_message: str | None = None
+
+
+def admin_manual_ticket_refund(
+    db: Session,
+    ticket_id: int,
+    provider: PaymentProvider,
+    *,
+    force_fail: bool = False,
+    now: datetime | None = None,
+) -> AdminManualRefundResult:
+    """Process an exceptional manual refund from /admin bypassing deadline rules (RF40)."""
+    current = as_utc(now) if now is not None else utcnow()
+    ticket = db.scalar(
+        select(Ticket)
+        .options(
+            selectinload(Ticket.order).selectinload(Order.payments),
+            selectinload(Ticket.refunds),
+        )
+        .where(Ticket.id == ticket_id)
+    )
+    if ticket is None:
+        return AdminManualRefundResult(
+            ok=False,
+            refund=None,
+            ticket=None,
+            error_message="Ingresso não encontrado.",
+        )
+
+    order = ticket.order
+    if order.status != "paid":
+        return AdminManualRefundResult(
+            ok=False,
+            refund=None,
+            ticket=ticket,
+            error_message="Somente ingressos de pedidos pagos podem ser reembolsados manualmente.",
+        )
+    if ticket.status == "used":
+        return AdminManualRefundResult(
+            ok=False,
+            refund=None,
+            ticket=ticket,
+            error_message=f"O ingresso {ticket.short_code} já foi utilizado na portaria.",
+        )
+    if ticket.status == "refunded":
+        return AdminManualRefundResult(
+            ok=False,
+            refund=None,
+            ticket=ticket,
+            error_message=f"O ingresso {ticket.short_code} já foi reembolsado.",
+        )
+    if ticket.status != "paid":
+        return AdminManualRefundResult(
+            ok=False,
+            refund=None,
+            ticket=ticket,
+            error_message=f"O ingresso {ticket.short_code} não está ativo (status: {ticket.status}).",
+        )
+
+    unit_amount = compute_ticket_refund_amount(order)
+    already_refunded = _order_approved_refunds_sum(db, order.id)
+    order_total = Decimal(str(order.total_amount)).quantize(Decimal("0.01"))
+    remaining_cap = order_total - already_refunded
+    if remaining_cap <= Decimal("0.00"):
+        return AdminManualRefundResult(
+            ok=False,
+            refund=None,
+            ticket=ticket,
+            error_message="O limite total de reembolso deste pedido já foi atingido.",
+        )
+    if unit_amount > remaining_cap:
+        unit_amount = remaining_cap
+
+    paid_payment = get_order_paid_payment(order)
+    if paid_payment is None or not paid_payment.mp_payment_id:
+        failed_row = Refund(
+            ticket_id=ticket.id,
+            mp_refund_id=None,
+            amount=unit_amount,
+            source="admin",
+            status="failed",
+        )
+        db.add(failed_row)
+        db.commit()
+        db.refresh(failed_row)
+        return AdminManualRefundResult(
+            ok=False,
+            refund=failed_row,
+            ticket=ticket,
+            error_message="Não encontramos o pagamento Pix confirmado para processar o estorno.",
+        )
+
+    provider_refund_id: str | None = None
+    approved_amount = unit_amount
+    provider_ok = False
+
+    if not force_fail:
+        try:
+            refund_res = provider.refund_payment(paid_payment.mp_payment_id, unit_amount)
+            if refund_res.status == "approved":
+                provider_ok = True
+                provider_refund_id = refund_res.provider_refund_id or None
+                approved_amount = Decimal(str(refund_res.amount)).quantize(Decimal("0.01"))
+                if approved_amount > remaining_cap:
+                    approved_amount = remaining_cap
+        except Exception:
+            logger.exception(
+                "Admin manual refund provider error for ticket_id=%s order_id=%s",
+                ticket.id,
+                order.id,
+            )
+            provider_ok = False
+
+    if not provider_ok:
+        failed_row = Refund(
+            ticket_id=ticket.id,
+            mp_refund_id=None,
+            amount=unit_amount,
+            source="admin",
+            status="failed",
+        )
+        db.add(failed_row)
+        db.commit()
+        db.refresh(failed_row)
+        return AdminManualRefundResult(
+            ok=False,
+            refund=failed_row,
+            ticket=ticket,
+            error_message=(
+                f"O provedor de pagamento recusou ou falhou ao estornar {ticket.short_code}. "
+                "O ingresso permanece válido."
+            ),
+        )
+
+    upd_res = db.execute(
+        update(Ticket)
+        .where(Ticket.id == ticket.id, Ticket.status == "paid")
+        .values(status="refunded", refunded_at=current)
+    )
+    if upd_res.rowcount == 1:
+        approved_row = Refund(
+            ticket_id=ticket.id,
+            mp_refund_id=provider_refund_id,
+            amount=approved_amount,
+            source="admin",
+            status="approved",
+        )
+        db.add(approved_row)
+        db.commit()
+        db.refresh(ticket)
+        db.refresh(approved_row)
+        return AdminManualRefundResult(
+            ok=True,
+            refund=approved_row,
+            ticket=ticket,
+        )
+
+    db.rollback()
+    db.refresh(ticket)
+    return AdminManualRefundResult(
+        ok=False,
+        refund=None,
+        ticket=ticket,
+        error_message=(
+            f"O ingresso {ticket.short_code} mudou de status durante o reembolso "
+            f"(status atual: {ticket.status})."
+        ),
+    )
