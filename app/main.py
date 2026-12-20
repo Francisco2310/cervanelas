@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.config import STATIC_DIR, get_settings
 from app.db import Base, SessionLocal, engine, get_db
 from app.models import EventConfig
+from app.routers.admin import router as admin_router
 from app.routers.auth import router as auth_router
 from app.routers.checkout import router as checkout_router
 from app.routers.gate import router as gate_router
@@ -35,6 +36,7 @@ def _wants_json(request: Request) -> bool:
     path = request.url.path or ""
     if (
         path == "/health"
+        or path == "/admin/metricas"
         or path.startswith("/webhooks/")
         or path.endswith("/status")
         or path.endswith(".png")
@@ -100,6 +102,7 @@ app.include_router(checkout_router)
 app.include_router(tickets_router)
 app.include_router(gate_router)
 app.include_router(refunds_router)
+app.include_router(admin_router)
 
 
 @app.exception_handler(StarletteHTTPException)

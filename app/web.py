@@ -13,15 +13,26 @@ from sqlalchemy.orm import Session
 from app.config import Settings, TEMPLATES_DIR, get_settings
 from app.models import Order, Ticket, User
 from app.seed import ensure_seed_data, load_content_map
-from app.services.orders import format_brl
+from app.services.orders import BRT_TZ, as_utc, format_brl
+from app.services.validators import format_cpf
 from app.services.security import (
     create_session_token,
     generate_csrf_token,
     read_session_token,
 )
 
+
+def format_brt(dt: Any) -> str:
+    """Format a datetime as DD/MM/YYYY HH:MM in UTC-3 (BRT)."""
+    if dt is None:
+        return "—"
+    return as_utc(dt).astimezone(BRT_TZ).strftime("%d/%m/%Y %H:%M")
+
+
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.filters["brl"] = format_brl
+templates.env.filters["cpf"] = format_cpf
+templates.env.filters["brt"] = format_brt
 
 
 def get_client_ip(request: Request) -> str:
