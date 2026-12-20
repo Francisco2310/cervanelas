@@ -20,11 +20,11 @@ Plataforma web completa para venda de ingressos universitários via **Pix (Merca
 | Camada | Tecnologias / Práticas |
 | --- | --- |
 | **Backend** | Python 3.12+, FastAPI, Jinja2, SQLAlchemy 2.0, Alembic, `httpx` |
-| **Banco de dados** | PostgreSQL (`psycopg` v3, ex.: Neon) em produção; SQLite em dev/testes |
+| **Banco de dados** | PostgreSQL (`psycopg` v3) em produção; SQLite em desenvolvimento e testes |
 | **Frontend** | Tailwind CSS compilado, fontes e ícones SVG locais, JS mínimo, temas claro e escuro |
 | **Mídia & Export** | `qrcode` + Pillow (QR com brasão), `html5-qrcode` (câmera local), `fpdf2` (PDF A4) |
 | **Segurança** | Senhas/PIN em Argon2id, cookies assinados, CSRF, rate limit, validação 18+/CPF, headers HTTP de segurança (HSTS em produção) e travas anti-configuração insegura em `APP_ENV=prod` |
-| **Deploy** | `Dockerfile` multi-stage, Blueprint `render.yaml`, script idempotente de migração/seed e verificador de pré-voo |
+| **Deploy** | Container Docker multi-stage (não-root), compatível com qualquer ambiente ASGI/Linux, script idempotente de migração/seed e verificador de pré-voo |
 
 ---
 
@@ -40,9 +40,8 @@ app/
 alembic/               # Migrações de banco de dados
 scripts/               # Migração/seed, diagnóstico Mercado Pago, preflight e build de assets
 tests/                 # Suíte pytest (regras de negócio, concorrência, mocks HTTP e segurança)
-docs/deploy-e-evento.md
 Dockerfile
-render.yaml
+.env.production.example
 ```
 
 ---
@@ -104,7 +103,17 @@ npm.cmd run build
    .\.venv\Scripts\python.exe scripts\preflight_check.py --mode prod
    ```
 
-O passo a passo completo para hospedar gratuitamente (**Render + Neon**), configurar domínio/HTTPS, e-mail real (`Resend` ou `Gmail SMTP`) e operar o dia do evento está em [docs/deploy-e-evento.md](docs/deploy-e-evento.md).
+A aplicação segue o padrão *12-Factor App* e pode ser executada em qualquer servidor Linux, VPS ou plataforma de containers (veja [.env.production.example](.env.production.example)):
+
+```powershell
+# Via Docker (multi-stage, usuário não-root)
+docker build -t cervanelas .
+docker run --env-file .env -p 8000:8000 cervanelas
+
+# Ou diretamente via ASGI com PostgreSQL configurado em DATABASE_URL
+python scripts/migrate_and_seed.py
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+```
 
 ---
 

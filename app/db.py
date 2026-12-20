@@ -17,7 +17,7 @@ class Base(DeclarativeBase):
 
 
 def normalize_database_url(database_url: str) -> str:
-    """Normalize Postgres URLs (Render/Neon) to use the SQLAlchemy psycopg v3 driver."""
+    """Normalize standard Postgres URLs to use the SQLAlchemy psycopg v3 driver."""
     url = (database_url or "").strip()
     if url.startswith("postgres://"):
         return "postgresql+psycopg://" + url[len("postgres://") :]
