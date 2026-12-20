@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Erro no reembolso — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6 py-4">
+    <div class="flex flex-col items-center text-center space-y-3">
+      <div class="w-16 h-16 rounded-full bg-status-danger-bg border border-status-danger-border flex items-center justify-center text-status-danger">
+        {{ ui.icon("error", "text-4xl") }}
+      </div>
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.event_name }}</p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Erro no reembolso</h1>
+        <p class="text-body-md text-fg-muted max-w-sm mx-auto">
+          {{ error_message or "Não foi possível concluir o reembolso no momento. Tente novamente ou fale com o suporte." }}
+        </p>
+      </div>
+    </div>
+
+    {% if failed_tickets %}
+      {% call ui.card(class="p-4 space-y-3 border-status-danger-border") %}
+        <div class="space-y-1">
+          <h2 class="text-title-md text-fg">Ingressos que continuam ativos</h2>
+          <p class="text-body-sm text-fg-muted">
+            Os ingressos abaixo não foram cancelados e seus QR Codes continuam válidos.
+          </p>
+        </div>
+        <div class="space-y-2">
+          {% for ticket in failed_tickets %}
+            <div class="flex items-center justify-between gap-2 rounded-md bg-surface-low px-3 py-2 border border-line">
+              <span class="font-mono text-mono-md text-fg tabular-nums">{{ ticket.short_code }}</span>
+              {{ ui.badge("Ativo", "ok") }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endcall %}
+    {% endif %}
+
+    {% if approved_tickets %}
+      {% call ui.card(class="p-4 space-y-3 border-status-ok-border") %}
+        <div class="space-y-1">
+          <h2 class="text-title-md text-fg">Reembolsados antes da falha</h2>
+          <p class="text-body-sm text-fg-muted">
+            Estes ingressos foram cancelados com sucesso e o estorno pode levar até <strong class="text-fg">{{ event_config.refund_eta }}</strong>.
+          </p>
+        </div>
+        <div class="space-y-2">
+          {% for ticket in approved_tickets %}
+            <div class="flex items-center justify-between gap-2 rounded-md bg-surface-low px-3 py-2 border border-line">
+              <span class="font-mono text-mono-md text-fg tabular-nums">{{ ticket.short_code }}</span>
+              {{ ui.badge("Cancelado", "danger") }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endcall %}
+    {% endif %}
+
+    {{ ui.alert(
+      message="Você pode tentar novamente em alguns instantes ou entrar em contato com o suporte em " ~ event_config.support_contact ~ ".",
+      tone="info",
+      title="Precisa de ajuda?"
+    ) }}
+
+    <div class="space-y-2.5">
+      {{ ui.button(
+        "Tentar novamente",
+        variant="primary",
+        size="lg",
+        href="/cancelar",
+        icon_name="refresh",
+        full_width=True
+      ) }}
+      {{ ui.button(
+        "Voltar para Meus ingressos",
+        variant="secondary",
+        size="md",
+        href="/meus-ingressos",
+        icon_name="arrow_back",
+        full_width=True
+      ) }}
+    </div>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="tickets") }}
+{% endblock %}

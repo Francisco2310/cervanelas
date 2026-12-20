@@ -93,6 +93,27 @@
           "Cancelamento com reembolso em até " ~ event_config.refund_days ~ " dias após o pagamento e até " ~ event_config.cancellation_deadline ~ ".",
           tone="info"
         ) }}
+
+        {% if can_cancel_any %}
+          {{ ui.button(
+            "Cancelar ingresso",
+            variant="secondary",
+            size="md",
+            icon_name="currency_exchange",
+            href="/cancelar",
+            full_width=True
+          ) }}
+        {% else %}
+          {{ ui.button(
+            "Cancelamento indisponível (ver regras)",
+            variant="secondary",
+            size="md",
+            icon_name="event_busy",
+            href="/cancelar",
+            full_width=True,
+            extra_class="opacity-75"
+          ) }}
+        {% endif %}
       </section>
     {% endif %}
 
@@ -185,7 +206,8 @@
             event_date=event_config.event_date,
             start_time=event_config.start_time,
             venue=event_config.venue,
-            used_at=entry.used_at_brt
+            used_at=entry.used_at_brt,
+            refunded_at=entry.refunded_at_brt
           ) }}
         {% endfor %}
 

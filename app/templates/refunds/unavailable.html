@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Cancelamento indisponível — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6 py-4">
+    <div class="flex flex-col items-center text-center space-y-3">
+      <div class="w-16 h-16 rounded-full bg-status-warn-bg border border-status-warn-border flex items-center justify-center text-status-warn">
+        {{ ui.icon("event_busy", "text-4xl") }}
+      </div>
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.event_name }}</p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Cancelamento indisponível</h1>
+        <p class="text-body-md text-fg-muted max-w-sm mx-auto">
+          {{ unavailable_reason or "Nenhum ingresso está elegível para cancelamento no momento." }}
+        </p>
+      </div>
+    </div>
+
+    {% call ui.card(class="p-4 space-y-3") %}
+      <h2 class="text-title-md text-fg">Regras de cancelamento</h2>
+      <p class="text-body-sm text-fg-muted">
+        O cancelamento com reembolso pode ser solicitado em até <strong class="text-fg">{{ event_config.refund_days }} dias</strong> após a confirmação do pagamento e até <strong class="text-fg">{{ event_config.cancellation_deadline }}</strong>.
+      </p>
+      <p class="text-body-sm text-fg-muted">
+        Ingressos já utilizados na portaria ou já reembolsados não podem ser cancelados novamente.
+      </p>
+      <p class="text-body-sm text-fg-muted">
+        Dúvidas ou casos excepcionais: <span class="font-mono text-fg">{{ event_config.support_contact }}</span>.
+      </p>
+      <div class="pt-1">
+        <a href="/reembolso" class="inline-flex items-center gap-1.5 text-label-sm text-accent-fg hover:underline">
+          {{ ui.icon("receipt_long", "text-base") }}
+          <span>Ler Política de Reembolso completa</span>
+        </a>
+      </div>
+    {% endcall %}
+
+    <div class="space-y-2.5">
+      {{ ui.button(
+        "Voltar para Meus ingressos",
+        variant="primary",
+        size="lg",
+        href="/meus-ingressos",
+        icon_name="arrow_back",
+        full_width=True
+      ) }}
+    </div>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="tickets") }}
+{% endblock %}

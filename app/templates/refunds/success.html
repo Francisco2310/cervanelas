@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Reembolso solicitado — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6 py-2">
+    <div class="flex flex-col items-center text-center space-y-3">
+      <div class="w-16 h-16 rounded-full bg-status-ok-bg border border-status-ok-border flex items-center justify-center text-status-ok">
+        {{ ui.icon("check_circle", "text-4xl") }}
+      </div>
+      <div class="space-y-1">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.event_name }}</p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Reembolso solicitado</h1>
+        <p class="text-body-md text-fg-muted max-w-sm mx-auto">
+          Seu pedido de cancelamento foi processado. Os QR Codes abaixo foram desativados imediatamente e não valem mais na portaria.
+        </p>
+      </div>
+    </div>
+
+    {% call ui.card(class="overflow-hidden") %}
+      {{ ui.collar_stripe(thin=True) }}
+      <div class="p-4 space-y-4">
+        <div class="flex items-baseline justify-between gap-3">
+          <span class="text-label-lg text-fg">Total reembolsado</span>
+          <span class="font-mono text-2xl font-semibold text-accent-fg tabular-nums">
+            {{ total_refunded | brl }}
+          </span>
+        </div>
+
+        <div class="space-y-2 border-t border-line pt-3">
+          <p class="text-label-sm uppercase tracking-wider text-fg-muted">
+            Ingressos cancelados
+          </p>
+          {% for item in refunded_entries %}
+            <div class="flex items-center justify-between gap-2 rounded-md bg-surface-low px-3 py-2 border border-line">
+              <div class="min-w-0">
+                <p class="font-mono text-mono-md text-fg tracking-wide tabular-nums">{{ item.ticket.short_code }}</p>
+                <p class="text-body-sm text-fg-muted">Pedido #{{ item.ticket.order_id }}</p>
+              </div>
+              <div class="text-right shrink-0 space-y-0.5">
+                <p class="font-mono text-mono-sm text-fg tabular-nums">{{ item.refund.amount | brl }}</p>
+                {{ ui.badge("Cancelado", "danger") }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endcall %}
+
+    {{ ui.alert(
+      message="O estorno na conta Pix de origem pode levar até " ~ event_config.refund_eta ~ ".",
+      tone="info",
+      title="Prazo do estorno"
+    ) }}
+
+    <p class="text-center text-body-sm text-fg-muted">
+      Precisa de ajuda? Fale com <span class="font-mono text-fg">{{ event_config.support_contact }}</span>.
+    </p>
+
+    <div class="space-y-2.5">
+      {{ ui.button(
+        "Ir para Meus ingressos",
+        variant="primary",
+        size="lg",
+        href="/meus-ingressos",
+        icon_name="confirmation_number",
+        full_width=True
+      ) }}
+      {{ ui.button(
+        "Voltar para a página inicial",
+        variant="secondary",
+        size="md",
+        href="/",
+        icon_name="home",
+        full_width=True
+      ) }}
+    </div>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="tickets") }}
+{% endblock %}

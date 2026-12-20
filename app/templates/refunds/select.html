@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block title %}Cancelar ingresso — {{ event_config.event_name }}{% endblock %}
+
+{% block content %}
+  <div class="space-y-6">
+    <div class="space-y-2">
+      <a href="/meus-ingressos" class="inline-flex items-center gap-1.5 text-label-sm text-fg-muted hover:text-accent-fg transition-colors">
+        {{ ui.icon("arrow_back", "text-base") }}
+        <span>Voltar para Meus ingressos</span>
+      </a>
+      <div class="space-y-0.5">
+        <p class="font-mono text-mono-sm uppercase tracking-widest text-accent-fg">{{ event_config.event_name }}</p>
+        <h1 class="font-display text-display-lg-mobile text-fg">Cancelar ingresso</h1>
+      </div>
+    </div>
+
+    {% if error_message %}
+      {{ ui.alert(message=error_message, tone="danger", title="Não foi possível continuar") }}
+    {% endif %}
+
+    {{ ui.alert(
+      message="O QR Code deixa de valer na hora e esta ação não pode ser desfeita.",
+      tone="warn",
+      title="Ação irreversível"
+    ) }}
+
+    <form method="post" action="/cancelar" id="cancel-form" class="space-y-5">
+      {{ ui.csrf_input(csrf_token) }}
+
+      <section class="space-y-3" aria-label="Selecionar ingressos para cancelar">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-title-md text-fg">Escolha os ingressos</h2>
+          <span class="font-mono text-mono-sm text-fg-muted tabular-nums">
+            {{ eligible_items | length }} {{ "elegível" if (eligible_items | length) == 1 else "elegíveis" }}
+          </span>
+        </div>
+
+        <div class="space-y-2.5">
+          {% for item in all_paid_order_items %}
+            {% if item.eligible %}
+              {% set is_checked = item.ticket.id in selected_ids %}
+              <label class="block cursor-pointer">
+                <div class="rounded-lg border border-line-strong bg-surface p-4 flex items-start gap-3 transition-colors hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40">
+                  <input
+                    type="checkbox"
+                    name="ticket_ids"
+                    value="{{ item.ticket.id }}"
+                    data-ticket-checkbox
+                    data-amount="{{ '%.2f' | format(item.unit_amount) }}"
+                    {% if is_checked %}checked{% endif %}
+                    class="mt-1 h-5 w-5 rounded border-line-strong text-accent focus:ring-accent accent-accent shrink-0"
+                  />
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="font-mono text-mono-md text-fg tracking-wide tabular-nums">
+                        {{ item.ticket.short_code }}
+                      </span>
+                      <span class="font-mono text-mono-md text-accent-fg tabular-nums shrink-0">
+                        {{ item.unit_amount | brl }}
+                      </span>
+                    </div>
+                    <p class="text-body-sm text-fg-muted">
+                      Pedido #{{ item.order.id }} • {{ event_config.event_name }}
+                    </p>
+                    <div class="pt-0.5">
+                      {{ ui.badge("Elegível", "ok") }}
+                    </div>
+                  </div>
+                </div>
+              </label>
+            {% else %}
+              <div class="rounded-lg border border-line bg-surface-low p-4 flex items-start gap-3 opacity-75">
+                <input
+                  type="checkbox"
+                  disabled
+                  class="mt-1 h-5 w-5 rounded border-line shrink-0 cursor-not-allowed"
+                />
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="font-mono text-mono-md text-fg-muted tracking-wide tabular-nums">
+                      {{ item.ticket.short_code }}
+                    </span>
+                    <span class="font-mono text-mono-md text-fg-muted tabular-nums shrink-0">
+                      {{ item.unit_amount | brl }}
+                    </span>
+                  </div>
+                  <p class="text-body-sm text-fg-muted">
+                    Pedido #{{ item.order.id }} • {{ event_config.event_name }}
+                  </p>
+                  <div class="pt-0.5">
+                    {% if item.ineligible_reason == "used" %}
+                      {{ ui.badge("Já utilizado", "neutral") }}
+                    {% elif item.ineligible_reason == "refunded" %}
+                      {{ ui.badge("Já reembolsado", "danger") }}
+                    {% else %}
+                      {{ ui.badge("Fora do prazo", "warn") }}
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+
+      {% call ui.card(class="p-4 space-y-3") %}
+        <div class="flex items-baseline justify-between gap-3">
+          <span class="text-label-lg text-fg">Total do reembolso</span>
+          <span id="refund-total" class="font-mono text-2xl font-semibold text-accent-fg tabular-nums">
+            {{ initial_total | brl }}
+          </span>
+        </div>
+        <p class="text-body-sm text-fg-muted">
+          Prazo para solicitar: até <strong class="text-fg">{{ event_config.refund_days }} dias</strong> após a confirmação do pagamento e até <strong class="text-fg">{{ event_config.cancellation_deadline }}</strong>.
+        </p>
+        <p class="text-body-sm text-fg-muted">
+          Após confirmado, o estorno no Pix pode levar até <strong class="text-fg">{{ event_config.refund_eta }}</strong>.
+        </p>
+        <p class="text-body-sm text-fg-muted">
+          Dúvidas? Consulte a <a href="/reembolso" class="text-accent-fg font-bold hover:underline">Política de Reembolso</a> ou fale com <span class="font-mono">{{ event_config.support_contact }}</span>.
+        </p>
+      {% endcall %}
+
+      {% if settings.is_dev %}
+        <label class="flex items-center gap-2.5 rounded-md border border-dashed border-status-warn-border bg-status-warn-bg px-3 py-2.5 text-body-sm text-fg cursor-pointer">
+          <input
+            type="checkbox"
+            name="simular_erro"
+            value="1"
+            class="h-4 w-4 rounded border-line-strong text-status-warn focus:ring-status-warn"
+          />
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-status-warn">MODO DEV</span>
+          <span>Simular falha no provedor de pagamento</span>
+        </label>
+      {% endif %}
+
+      <div class="space-y-2.5">
+        {{ ui.button(
+          "Confirmar cancelamento",
+          variant="danger",
+          size="lg",
+          type="submit",
+          icon_name="currency_exchange",
+          full_width=True
+        ) }}
+        {{ ui.button(
+          "Voltar para Meus ingressos",
+          variant="secondary",
+          size="md",
+          href="/meus-ingressos",
+          icon_name="arrow_back",
+          full_width=True
+        ) }}
+      </div>
+    </form>
+  </div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {{ ui.bottom_nav(active="tickets") }}
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    (function () {
+      var checkboxes = Array.prototype.slice.call(document.querySelectorAll("[data-ticket-checkbox]"));
+      var totalEl = document.getElementById("refund-total");
+      if (!checkboxes.length || !totalEl) return;
+
+      function formatBRL(value) {
+        return value.toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL"
+        });
+      }
+
+      function updateTotal() {
+        var sum = 0;
+        checkboxes.forEach(function (cb) {
+          if (cb.checked) {
+            var amount = parseFloat(cb.getAttribute("data-amount") || "0");
+            if (!isNaN(amount)) sum += amount;
+          }
+        });
+        totalEl.textContent = formatBRL(sum);
+      }
+
+      checkboxes.forEach(function (cb) {
+        cb.addEventListener("change", updateTotal);
+      });
+      updateTotal();
+    })();
+  </script>
+{% endblock %}

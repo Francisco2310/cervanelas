@@ -217,7 +217,7 @@
 {%- endmacro %}
 
 
-{% macro ticket_card(settings, short_code, status="paid", event_name="Cervanelas", event_date="{{data_evento}}", venue="{{local}}", start_time=None, qr_url=None, used_at=None, share_url=None, share_href="#") -%}
+{% macro ticket_card(settings, short_code, status="paid", event_name="Cervanelas", event_date="{{data_evento}}", venue="{{local}}", start_time=None, qr_url=None, used_at=None, refunded_at=None, share_url=None, share_href="#") -%}
   {% set status_map = {
     "paid": ("Ativo", "ok"),
     "pending": ("Aguardando", "warn"),
@@ -282,7 +282,13 @@
             {{ icon("currency_exchange", "text-3xl") }}
           </div>
           <p class="text-title-md text-status-danger">Ingresso cancelado</p>
-          <p class="text-body-sm text-fg-muted">QR Code desativado — ingresso reembolsado</p>
+          <p class="text-body-sm text-fg-muted">
+            {% if refunded_at %}
+              Reembolsado em {{ refunded_at }} • QR Code desativado
+            {% else %}
+              QR Code desativado — ingresso reembolsado
+            {% endif %}
+          </p>
         </div>
       {% elif status == "expired" %}
         <div class="bg-status-danger-bg rounded-md p-5 border border-dashed border-status-danger-border flex flex-col items-center justify-center text-center gap-1.5">
