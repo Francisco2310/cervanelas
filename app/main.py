@@ -7,7 +7,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator, Awaitable, Callable
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -27,7 +27,6 @@ from app.routers.tickets import router as tickets_router
 from app.seed import DEFAULT_CONTENT_ENTRIES, ensure_seed_data
 from app.services.orders import is_sales_open, reconcile_pending_payments
 from app.services.payments import get_payment_provider
-from app.services.qr import QrColor, build_ticket_public_url, generate_ticket_qr_png
 from app.web import build_base_context, get_or_create_csrf_token, render_page
 
 logger = logging.getLogger(__name__)
@@ -266,53 +265,3 @@ def home_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
 def lineup_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     ctx = build_base_context(request, db)
     return render_page(request, "public/lineup.html", ctx)
-
-
-@app.get("/_estilo", response_class=HTMLResponse)
-def styleguide(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
-    settings = get_settings()
-    if not settings.is_dev:
-        raise HTTPException(status_code=404, detail="Not found")
-
-    ctx = build_base_context(request, db)
-    cfg = ctx["event_config"]
-    content = ctx["content"]
-    ctx["qr_preview_url"] = build_ticket_public_url(request, settings, "preview-so-kanelas-fase-1")
-    ctx["placeholders"] = [
-        ("event_config.event_name", cfg.event_name),
-        ("event_config.republic_name", cfg.republic_name),
-        ("event_config.event_date", cfg.event_date),
-        ("event_config.start_time", cfg.start_time),
-        ("event_config.venue", cfg.venue),
-        ("event_config.address", cfg.address),
-        ("event_config.map_url", cfg.map_url),
-        ("event_config.price_label", cfg.price_label),
-        ("event_config.price_amount", f"R$ {cfg.price_amount:.2f}"),
-        ("event_config.refund_days", str(cfg.refund_days)),
-        ("event_config.cancellation_deadline", cfg.cancellation_deadline),
-        ("event_config.sales_end", cfg.sales_end),
-        ("event_config.refund_eta", cfg.refund_eta),
-        ("event_config.pix_expiration_minutes", f"{cfg.pix_expiration_minutes} min"),
-        ("event_config.support_contact", cfg.support_contact),
-        ("event_config.instagram", cfg.instagram),
-        ("content.lineup.placeholder", content.get("lineup", {}).get("placeholder", "")),
-        ("content.photos.hero", content.get("photos", {}).get("hero", "")),
-        ("content.photos.stage", content.get("photos", {}).get("stage", "")),
-        ("content.photos.bar", content.get("photos", {}).get("bar", "")),
-        ("content.brand.logo", content.get("brand", {}).get("logo", "")),
-    ]
-    return render_page(request, "styleguide.html", ctx)
-
-
-@app.get("/_estilo/qr-preview.png")
-def styleguide_qr_preview(
-    request: Request,
-    color: QrColor = Query(default="burgundy"),
-) -> Response:
-    settings = get_settings()
-    if not settings.is_dev:
-        raise HTTPException(status_code=404, detail="Not found")
-
-    url = build_ticket_public_url(request, settings, "preview-so-kanelas-fase-1")
-    png_bytes = generate_ticket_qr_png(url, color=color)
-    return Response(content=png_bytes, media_type="image/png")

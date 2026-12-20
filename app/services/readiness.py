@@ -117,7 +117,7 @@ def build_event_readiness_report(
                 "Ambiente",
                 "Modo de execução (APP_ENV)",
                 "ok",
-                "APP_ENV=prod ativo. Simuladores e /_estilo estão bloqueados.",
+                "APP_ENV=prod ativo. Simuladores de desenvolvimento estão bloqueados.",
             )
         )
     else:

@@ -228,41 +228,6 @@
     display: inline-block;
   }
 
-  /* Force local theme preview cards (e.g., side-by-side comparison in /_estilo) */
-  .sk-preview-light {
-    color-scheme: light;
-    --sk-bg: #FFFFFF;
-    --sk-surface: #FFFFFF;
-    --sk-surface-low: #FAF7F7;
-    --sk-surface-elevated: #F5EFEF;
-    --sk-fg: #141112;
-    --sk-fg-muted: #5C4E4F;
-    --sk-border: #E6DCDB;
-    --sk-accent: #7F0E1D;
-    --sk-accent-soft: #F9EBED;
-    --sk-accent-fg: #7F0E1D;
-    background-color: var(--sk-bg);
-    color: var(--sk-fg);
-  }
-
-  .sk-preview-dark {
-    color-scheme: dark;
-    --sk-bg: #141112;
-    --sk-surface: #1C1718;
-    --sk-surface-low: #171314;
-    --sk-surface-elevated: #261F20;
-    --sk-surface-inverse: #23191B;
-    --sk-fg: #FFFFFF;
-    --sk-fg-muted: #CBBDBE;
-    --sk-fg-inverse: #FFFFFF;
-    --sk-border: #33292B;
-    --sk-accent: #9E1B2E;
-    --sk-accent-soft: #311216;
-    --sk-accent-fg: #F5B5BC;
-    background-color: var(--sk-bg);
-    color: var(--sk-fg);
-  }
-
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }

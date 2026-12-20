@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.config import Settings, get_settings
+from app.config import get_settings
 from app.main import app
 
 
@@ -18,9 +18,8 @@ def test_health_endpoint() -> None:
     assert payload["status"] == "ok"
 
 
-def test_home_stub_renders() -> None:
-    with TestClient(app) as client:
-        res = client.get("/")
+def test_home_page_renders(client: TestClient) -> None:
+    res = client.get("/")
     assert res.status_code == 200
     body = res.text
     assert "Cervanelas" in body
@@ -29,49 +28,6 @@ def test_home_stub_renders() -> None:
     assert "{{data_evento}}" in body
     assert "{{preco_ingresso}}" in body
     assert "Proibido para menores de 18 anos" in body
-
-
-def test_styleguide_enabled_in_dev(monkeypatch) -> None:
-    get_settings.cache_clear()
-    monkeypatch.setenv("APP_ENV", "dev")
-    get_settings.cache_clear()
-    try:
-        with TestClient(app) as client:
-            res = client.get("/_estilo")
-            qr_res = client.get("/_estilo/qr-preview.png?color=burgundy")
-        assert res.status_code == 200
-        assert "Guia visual e componentes" in res.text
-        assert "CERVANELAS" in res.text
-        assert "Chubasa" not in res.text
-        assert "Válido para 1 entrada" in res.text
-        assert "Presidente Dimmy" not in res.text
-        assert "Titular" not in res.text
-        assert qr_res.status_code == 200
-        assert qr_res.headers["content-type"] == "image/png"
-    finally:
-        get_settings.cache_clear()
-
-
-def test_styleguide_disabled_in_prod(monkeypatch) -> None:
-    get_settings.cache_clear()
-    monkeypatch.setenv("APP_ENV", "prod")
-    monkeypatch.setenv("SECRET_KEY", "prod-test-secret-key-with-more-than-24-chars")
-    monkeypatch.setenv("PAYMENT_PROVIDER", "mercadopago")
-    monkeypatch.setenv("MP_ACCESS_TOKEN", "TEST-smoke-token")
-    monkeypatch.setenv("MP_WEBHOOK_SECRET", "smoke-webhook-secret")
-    monkeypatch.setenv("EMAIL_PROVIDER", "resend")
-    monkeypatch.setenv("RESEND_API_KEY", "re_smoke_test_key")
-    monkeypatch.setenv("RECONCILE_INTERVAL_SECONDS", "0")
-    get_settings.cache_clear()
-    try:
-        assert not Settings().is_dev
-        with TestClient(app) as client:
-            res_style = client.get("/_estilo")
-            res_qr = client.get("/_estilo/qr-preview.png")
-        assert res_style.status_code == 404
-        assert res_qr.status_code == 404
-    finally:
-        get_settings.cache_clear()
 
 
 def test_no_forbidden_teal_colors_in_app() -> None:
@@ -109,7 +65,7 @@ def test_compiled_css_and_icons_have_explicit_dimensions() -> None:
     assert 'width="1em" height="1em"' in res.text
 
 
-def test_dark_mode_inverse_surface_and_featured_templates() -> None:
+def test_dark_mode_inverse_surface_and_featured_templates(client: TestClient) -> None:
     import re
 
     root = Path(__file__).resolve().parents[1]
@@ -140,9 +96,8 @@ def test_dark_mode_inverse_surface_and_featured_templates() -> None:
     ]
     assert not offenders, f"Templates usando text-fg-inverse/ (não compilado no Tailwind v3): {offenders}"
 
-    with TestClient(app) as client:
-        home_res = client.get("/")
-        lineup_res = client.get("/lineup")
+    home_res = client.get("/")
+    lineup_res = client.get("/lineup")
 
     assert home_res.status_code == 200
     assert lineup_res.status_code == 200

@@ -71,7 +71,7 @@
 {%- endmacro %}
 
 
-{% macro header(settings, republic_name, event_name, show_dev_link=False, current_user=None, active_tickets_count=0) -%}
+{% macro header(settings, republic_name, event_name, current_user=None, active_tickets_count=0) -%}
   <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line">
     <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
       <a href="/" class="flex items-center gap-2.5 min-w-0 group">
@@ -87,12 +87,6 @@
         </div>
       </a>
       <div class="flex items-center gap-2 shrink-0">
-        {% if show_dev_link %}
-          <a href="/_estilo" class="hidden sm:inline-flex items-center gap-1 rounded-full border border-line bg-accent-soft px-3 py-1.5 text-label-sm text-accent-fg hover:border-accent transition-colors">
-            {{ icon("info", "text-sm") }}
-            <span>/_estilo</span>
-          </a>
-        {% endif %}
         {% if current_user %}
           <a
             href="/conta"
