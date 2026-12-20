@@ -42,7 +42,7 @@
             {% if item.eligible %}
               {% set is_checked = item.ticket.id in selected_ids %}
               <label class="block cursor-pointer">
-                <div class="rounded-lg border border-line-strong bg-surface p-4 flex items-start gap-3 transition-colors hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft/40">
+                <div class="rounded-lg border border-line-strong bg-surface p-4 flex items-start gap-3 transition-colors hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
                   <input
                     type="checkbox"
                     name="ticket_ids"

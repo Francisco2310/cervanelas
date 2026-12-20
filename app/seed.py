@@ -22,7 +22,7 @@ DEFAULT_CONTENT_ENTRIES: dict[str, dict[str, Any]] = {
         "ticket_section_eyebrow": "Garanta seu lugar",
         "ticket_section_title": "Seu Ingresso",
         "ticket_card_title": "Ingresso Individual",
-        "ticket_card_description": "Acesso ao evento com QR code ao portador. Válido para 1 entrada mediante documento com foto (18+).",
+        "ticket_card_description": "Acesso individual via QR code. Válido para 1 entrada mediante documento com foto (18+).",
         "ticket_fee_badge": "Taxa zero no Pix",
         "sales_closed_title": "Vendas encerradas",
         "sales_closed_description": "O prazo online para compra de ingressos deste evento foi encerrado.",
@@ -112,7 +112,15 @@ def ensure_seed_data(session: Session) -> EventConfig:
             session.add(ContentEntry(key=key, value=dict(value)))
         elif isinstance(existing.value, dict):
             merged = dict(existing.value)
-            if _merge_missing_keys(merged, value):
+            changed = _merge_missing_keys(merged, value)
+            old_desc = (
+                "Acesso ao evento com QR code ao portador. "
+                "Válido para 1 entrada mediante documento com foto (18+)."
+            )
+            if key == "home" and merged.get("ticket_card_description") == old_desc:
+                merged["ticket_card_description"] = value["ticket_card_description"]
+                changed = True
+            if changed:
                 existing.value = merged
 
     settings = get_settings()
