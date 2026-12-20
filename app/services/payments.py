@@ -125,6 +125,7 @@ class FakePixProvider(PaymentProvider):
             raise RuntimeError("FakePixProvider cannot be used when APP_ENV=prod.")
         self._secret = cfg.webhook_secret
         self._statuses: dict[str, PaymentStatus] = {}
+        self._fail_refunds: bool = False
 
     def _assert_not_prod(self) -> None:
         if get_settings().app_env == "prod":
@@ -169,12 +170,21 @@ class FakePixProvider(PaymentProvider):
 
     def refund_payment(self, provider_payment_id: str, amount: Decimal) -> RefundResult:
         self._assert_not_prod()
-        self._statuses[provider_payment_id] = "refunded"
+        if self._fail_refunds:
+            return RefundResult(
+                provider_refund_id="",
+                status="failed",
+                amount=amount,
+            )
         return RefundResult(
             provider_refund_id=f"fake_refund_{secrets.token_hex(8)}",
             status="approved",
             amount=amount,
         )
+
+    def set_fail_refunds(self, fail: bool) -> None:
+        self._assert_not_prod()
+        self._fail_refunds = bool(fail)
 
     def set_simulated_status(self, provider_payment_id: str, status: PaymentStatus) -> None:
         self._assert_not_prod()
@@ -182,6 +192,7 @@ class FakePixProvider(PaymentProvider):
 
     def reset(self) -> None:
         self._statuses.clear()
+        self._fail_refunds = False
 
 
 _fake_provider_instance: FakePixProvider | None = None
