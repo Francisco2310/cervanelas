@@ -1,4 +1,4 @@
-"""Diagnostic script to verify Mercado Pago sandbox configuration (never prints secrets).
+r"""Diagnostic script to verify Mercado Pago sandbox configuration (never prints secrets).
 
 Usage:
     .\.venv\Scripts\python.exe scripts\verify_mp_sandbox.py
